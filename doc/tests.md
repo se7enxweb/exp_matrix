@@ -12,7 +12,8 @@ All tests but `services.sh` use `tests/fakes3.php`, a small stand-in for S3 on t
 | `php extension/exp_matrix/tests/paneltest.php` | the same installation | the server functions behind the upload queue: policies, form token, paths, taken names, trying again |
 | `php extension/exp_matrix/tests/partstest.php` | the same installation; the web server's PHP with `upload_max_filesize` and `post_max_size` above 9 MB, such as 64M | large files in parts: rights, the ticket, wrong sizes, a taken name, lost answers, cleaning up |
 | `php extension/exp_matrix/tests/filetest.php` | the same installation, a second siteaccess with public links | which file a path may give out; rename, delete, import, uploads, `exp:matrix:check` |
-| `bash extension/exp_matrix/tests/services.sh seaweedfs minio` | PHP; a container program for SeaweedFS, the program of MinIO | the client against real services on this machine, with an empty bucket and invented keys: lists, names, parts, copies, links, forms, writes at the same moment, the conditions. GitHub runs it when it is started by hand |
+| `php extension/exp_matrix/tests/inactivetest.php` | the throwaway site of `runall.sh`, as its last test | the extension is installed and not active: no setting, class, page, command or cron part of it acts |
+| `bash extension/exp_matrix/tests/services.sh` | PHP; a program for containers; for MinIO its program | the client against real services on this machine, one after the other in fixed versions, with an empty bucket and invented keys: lists, names, parts, copies, links, forms, writes at the same moment, the conditions. What a service is known not to do is named in the script. GitHub runs it when the client or this test changes, or by hand. The results are in [Which services work](compatibility.md) |
 | `bash extension/exp_matrix/tests/runall.sh sqlite pagetest` | what runall needs, and Playwright for Python with Chromium | the pages in a browser: light and dark, 1440 and 960 px, English and German, keyboard, the folder that is typed, a new sign-in; keeps pictures |
 | `php extension/exp_matrix/tests/migratetest.php` | a **throwaway** installation | moving over from ezs3upload, failing half way, and back |
 | `php extension/exp_matrix/tests/sqltest.php` | an installation, no database | the statements are ones every engine understands |
@@ -38,8 +39,8 @@ GitHub runs this for every pull request and every change of `main`, with the cur
 
 | PHP | Database | Tests |
 |---|---|---|
-| 8.0 to 8.6, each version | none | syntax and locktest |
-| 8.0 | SQLite | all |
+| 7.4 to 8.6, each version | none | syntax and locktest |
+| 7.4 | SQLite | all |
 | 8.5 and 8.6 | SQLite, MySQL 8.4, MariaDB 11.4, PostgreSQL 16 | all |
 
 The page test runs when a page, its script or its style changes, on PHP 8.6 with SQLite.

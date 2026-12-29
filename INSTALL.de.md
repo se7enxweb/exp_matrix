@@ -33,7 +33,10 @@ sie selbst an, die Erweiterung tut das nie.
 
 ## 2. Die Erweiterung
 
-Sie braucht Exponential 6.0.15 und PHP 8.0 bis 8.6.
+Sie braucht Exponential 6.0.15 und PHP 7.4 bis 8.6.
+
+Haben die Standardpakete von Exponential 6.0.15 sie mitgebracht, liegt sie schon in `extension/exp_matrix`, und nur das Aktivieren fehlt:
+unter der `composer`-Zeile weitermachen. Bis dahin tut sie nichts.
 
 ```bash
 composer require se7enxweb/exp_matrix
@@ -104,7 +107,7 @@ oder der Cronjob: `php runcronjobs.php expmatrix`. Siehe [doc/de/rename.md](doc/
 
 1. *Setup > Exponential Matrix* listet den Bucket auf.
 2. Eine kleine Datei in den Ordner aus `WritePrefix` hochladen, öffnen und wieder löschen.
-3. Bei einem anderen Dienst als Amazon S3: `./console exp:matrix:check` (siehe [doc/de/commands.md](doc/de/commands.md)).
+3. Bei einem anderen Dienst als Amazon S3: `./console exp:matrix:check`, bevor dort jemand schreibt. [Welche Dienste funktionieren](doc/de/compatibility.md) erklärt die Zeilen.
 4. Eine Datei im Inhalt hochladen, veröffentlichen und den Link als Besucher öffnen. Danach mit einem Inhalt probieren, den
    der Besucher nicht lesen darf.
 

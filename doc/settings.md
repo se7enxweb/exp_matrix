@@ -10,7 +10,7 @@ or into `settings/siteaccess/<name>/expmatrix.ini.append.php` for one siteaccess
 | Key, SecretKey |  | key of the bucket |
 | Bucket |  | name of the bucket |
 | Region | us-west-2 | region of the bucket |
-| Endpoint |  | another S3 compatible service, `https://host[:port]` |
+| Endpoint |  | another S3 compatible service, `https://host[:port]`; values for each are in [Which services work](compatibility.md#settings-to-copy) |
 | PathStyle | enabled with Endpoint | `enabled`: `https://host/bucket/file`, `disabled`: `https://bucket.host/file` |
 | Timeout | 10 | seconds to wait for an answer; an upload ends after 60 seconds without progress, a copy inside the bucket after 5 minutes |
 | WriteAccess | disabled | `disabled`, `prefix` or `enabled` |

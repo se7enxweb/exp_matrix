@@ -10,7 +10,7 @@ oder für einen einzelnen Siteaccess in `settings/siteaccess/<name>/expmatrix.in
 | Key, SecretKey |  | Schlüssel des Buckets |
 | Bucket |  | Name des Buckets |
 | Region | us-west-2 | Region des Buckets |
-| Endpoint |  | anderer S3-kompatibler Dienst, `https://host[:port]` |
+| Endpoint |  | anderer S3-kompatibler Dienst, `https://host[:port]`; Werte für jeden stehen in [Welche Dienste funktionieren](compatibility.md#einstellungen-zum-kopieren) |
 | PathStyle | enabled mit Endpoint | `enabled`: `https://host/bucket/datei`, `disabled`: `https://bucket.host/datei` |
 | Timeout | 10 | Sekunden Wartezeit; ein Upload endet nach 60 Sekunden ohne Fortschritt, eine Kopie im Bucket nach 5 Minuten |
 | WriteAccess | disabled | `disabled`, `prefix` oder `enabled` |

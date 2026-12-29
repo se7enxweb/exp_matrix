@@ -29,7 +29,10 @@ lifecycle rule of the bucket as well (*Delete incomplete multipart uploads*); se
 
 ## 2. The extension
 
-It needs Exponential 6.0.15 and PHP 8.0 to 8.6.
+It needs Exponential 6.0.15 and PHP 7.4 to 8.6.
+
+When the default packages of Exponential 6.0.15 brought it along, it is in `extension/exp_matrix` already and only the activation is missing:
+go on below the `composer` line. Until then it does nothing.
 
 ```bash
 composer require se7enxweb/exp_matrix
@@ -99,7 +102,7 @@ the cron part: `php runcronjobs.php expmatrix`. See [doc/rename.md](doc/rename.m
 
 1. *Setup > Exponential Matrix* lists the bucket.
 2. Upload a small file into the folder of `WritePrefix`, open it, and delete it again.
-3. With another service than Amazon S3: `./console exp:matrix:check` (see [doc/commands.md](doc/commands.md)).
+3. With another service than Amazon S3: `./console exp:matrix:check`, before anybody writes there. [Which services work](doc/compatibility.md) says what its lines mean.
 4. Upload a file in the content, publish it, and open the link as a visitor. Then try content the visitor may not read.
 
 ## Changing the key

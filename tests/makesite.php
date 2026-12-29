@@ -78,6 +78,9 @@ BrowserUpload=enabled
 UploadsPerHour=4
 " );
 foreach ( array( 'matrixsite' => 'eng-US', 'matrixpublic' => 'eng-US', 'matrixgerman' => 'ger-DE' ) as $access => $locale )
+{
+    // as the setup wizard writes it for an administration: without it the content tree is refused with 403
+    $ini( "settings/siteaccess/$access/contentstructuremenu.ini.append.php", "[TreeMenu]\nDynamic=enabled\n" );
     $ini( "settings/siteaccess/$access/site.ini.append.php", "[SiteAccessSettings]
 RequireUserLogin=false
 [DesignSettings]
@@ -93,6 +96,7 @@ ContentObjectLocale=eng-US
 SiteLanguageList[]
 SiteLanguageList[]=eng-US
 " );
+}
 $ini( 'settings/siteaccess/matrixpublic/expmatrix.ini.append.php', "[MatrixSettings]\nDownloadLinks=public\n" );
 
 require 'autoload.php';

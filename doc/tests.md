@@ -13,6 +13,7 @@ All tests but `services.sh` use `tests/fakes3.php`, a small stand-in for S3 on t
 | `php extension/exp_matrix/tests/partstest.php` | the same installation; the web server's PHP with `upload_max_filesize` and `post_max_size` above 9 MB, such as 64M | large files in parts: rights, the ticket, wrong sizes, a taken name, lost answers, cleaning up |
 | `php extension/exp_matrix/tests/filetest.php` | the same installation, a second siteaccess with public links | which file a path may give out; rename, delete, import, uploads, `exp:matrix:check` |
 | `bash extension/exp_matrix/tests/services.sh seaweedfs minio` | PHP; a container program for SeaweedFS, the program of MinIO | the client against real services on this machine, with an empty bucket and invented keys: lists, names, parts, copies, links, forms, writes at the same moment, the conditions. GitHub runs it when it is started by hand |
+| `bash extension/exp_matrix/tests/runall.sh sqlite pagetest` | what runall needs, and Playwright for Python with Chromium | the pages in a browser: light and dark, 1440 and 960 px, English and German, keyboard, the folder that is typed, a new sign-in; keeps pictures |
 | `php extension/exp_matrix/tests/migratetest.php` | a **throwaway** installation | moving over from ezs3upload, failing half way, and back |
 | `php extension/exp_matrix/tests/sqltest.php` | an installation, no database | the statements are ones every engine understands |
 
@@ -40,6 +41,8 @@ GitHub runs this for every pull request and every change of `main`, with the cur
 | 8.0 to 8.6, each version | none | syntax and locktest |
 | 8.0 | SQLite | all |
 | 8.5 and 8.6 | SQLite, MySQL 8.4, MariaDB 11.4, PostgreSQL 16 | all |
+
+The page test runs when a page, its script or its style changes, on PHP 8.6 with SQLite.
 
 By hand for 1.0.0: pathtest, accesstest, paneltest, filetest and partstest with Exponential Velocity as the web server, on PHP 8.5
 and 8.6. MongoDB: only the conditions of the statements, through the translation of its driver. Oracle: only the text of the statements.

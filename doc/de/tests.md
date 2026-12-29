@@ -14,6 +14,7 @@ einen echten Bucket.
 | `php extension/exp_matrix/tests/partstest.php` | dieselbe Installation; das PHP des Webservers mit `upload_max_filesize` und `post_max_size` über 9 MB, etwa 64M | große Dateien in Teilen: Rechte, der Nachweis, falsche Größen, vergebener Name, verlorene Antworten, Aufräumen |
 | `php extension/exp_matrix/tests/filetest.php` | dieselbe Installation, ein zweiter Siteaccess mit öffentlichen Links | welche Datei ein Pfad ausgeben darf; Umbenennen, Löschen, Import, Uploads, `exp:matrix:check` |
 | `bash extension/exp_matrix/tests/services.sh seaweedfs minio` | PHP; ein Programm für Container für SeaweedFS, das Programm von MinIO | der Client gegen echte Dienste auf diesem Rechner, mit leerem Bucket und erfundenen Schlüsseln: Listen, Namen, Teile, Kopien, Links, Formulare, gleichzeitiges Schreiben, die Bedingungen. GitHub führt es aus, wenn es von Hand gestartet wird |
+| `bash extension/exp_matrix/tests/runall.sh sqlite pagetest` | was runall braucht, und Playwright für Python mit Chromium | die Seiten im Browser: hell und dunkel, 1440 und 960 px, Englisch und Deutsch, Tastatur, der eingetippte Ordner, eine neue Anmeldung; behält Bilder |
 | `php extension/exp_matrix/tests/migratetest.php` | eine **Wegwerf-Installation** | Umstieg von ezs3upload, Abbruch mittendrin und der Weg zurück |
 | `php extension/exp_matrix/tests/sqltest.php` | eine Installation, keine Datenbank | die Anweisungen versteht jede Datenbank |
 
@@ -41,6 +42,8 @@ GitHub führt dies bei jedem Pull Request und jeder Änderung von `main` aus, mi
 | 8.0 bis 8.6, jede Version | keine | Syntax und locktest |
 | 8.0 | SQLite | alle |
 | 8.5 und 8.6 | SQLite, MySQL 8.4, MariaDB 11.4, PostgreSQL 16 | alle |
+
+Der Seitentest läuft, wenn sich eine Seite, ihr Skript oder ihre Gestaltung ändert, unter PHP 8.6 mit SQLite.
 
 Von Hand für 1.0.0: pathtest, accesstest, paneltest, filetest und partstest mit Exponential Velocity als Webserver, unter PHP 8.5
 und 8.6. MongoDB: nur die Bedingungen der Anweisungen, durch die Übersetzung ihres Treibers. Oracle: nur der Text der Anweisungen.

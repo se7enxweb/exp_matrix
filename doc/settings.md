@@ -14,7 +14,7 @@ or into `settings/siteaccess/<name>/expmatrix.ini.append.php` for one siteaccess
 | PathStyle | enabled with Endpoint | `enabled`: `https://host/bucket/file`, `disabled`: `https://bucket.host/file` |
 | Timeout | 10 | seconds to wait for an answer; an upload ends after 60 seconds without progress, a copy inside the bucket after 5 minutes |
 | WriteAccess | disabled | `disabled`, `prefix` or `enabled` |
-| WritePrefix |  | the folder that may be written to, at least 4 characters, with a slash at its end |
+| WritePrefix |  | the folder that may be written to, at least 4 characters, with a slash at its end. The folder below it that the edit form takes from the address of the content has plain letters only, so that new uploads go into the same folder as the earlier ones |
 | DownloadLinks | signed | `signed` or `public`, see [datatype](datatype.md) |
 | SignedLinkSeconds | 300 | how long a signed address is valid, 10 to 86400 |
 | SignedUrlFolders[] |  | folders whose files a template may sign with `expmatrix_signed_url`, each with a slash at its end; everybody who sees the page gets these files |

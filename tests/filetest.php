@@ -676,6 +676,51 @@ $part( 'names in every script', function () use ( $run, $options, $ok, $make, $b
     }
 } );
 
+// macOS sends an umlaut as a letter and a sign behind it. New names are stored with one character; a file that is in the bucket already keeps its name
+$part( 'names as macOS writes them', function () use ( $run, $options, $ok, $seed, $make, $browsers, $path, $signed, $usageOf, $inBucket ) {
+    $boss = $browsers['administrator'];
+    $file = $options['fake'] . '/mac.txt';
+    file_put_contents( $file, 'from a Mac' );
+    // what a reader gets for a path in content: the address leads to this very key, the download has this name, and the file comes
+    $reads = function ( $what, $key, $text ) use ( $ok, $make, $browsers, $path, $signed ) {
+        $object = $make( 'Mac', $key, 1 );
+        $a = $browsers['member']->ask( $path( $object ) );
+        parse_str( (string)parse_url( $a['location'], PHP_URL_QUERY ), $query );
+        $disposition = isset( $query['response-content-disposition'] ) ? $query['response-content-disposition'] : '';
+        $ok( "$what: found by its path in content", $object->dataMap()['file']->attribute( 'data_text' ) === $key && expMatrixRename::references( $key ) === 1 );
+        $ok( "$what: a reader gets it, with its name", $signed( $a ) && rawurldecode( (string)parse_url( $a['location'], PHP_URL_PATH ) ) === "/fake-bucket/$key"
+             && strpos( $disposition, "filename*=UTF-8''" . rawurlencode( basename( $key ) ) ) !== false && @file_get_contents( $a['location'] ) === $text, $a['location'] );
+        return $object;
+    };
+    $two = "Gro\u{308}\u{df}e.pdf";
+    if ( class_exists( 'Normalizer' ) )
+    {
+        $boss->ask( '' );
+        $boss->ask( 'expmatrix/files/(folder)/' . $usageOf( "uploads/$run/mac/" ), array( 'UploadButton' => '1', 'UploadFile' => new CURLFile( $file, 'application/pdf', $two ) ) );
+        $key = "uploads/$run/mac/Gr\u{f6}\u{df}e.pdf";
+        $ok( 'uploaded from a Mac: stored with one character for the umlaut', $inBucket( $key ) && !$inBucket( "uploads/$run/mac/$two" ) );
+        $object = $reads( 'uploaded from a Mac', $key, 'from a Mac' );
+        $new = "uploads/$run/mac/\u{c4}nderung.pdf";
+        $boss->ask( 'expmatrix/file/' . $usageOf( $key ), array( 'RenameButton' => '1', 'NewName' => $new, 'Repoint' => '1' ) );
+        eZContentObject::clearCache();
+        $a = $browsers['member']->ask( $path( eZContentObject::fetch( $object->attribute( 'id' ) ) ) );
+        $ok( '... renamed: the content follows, and the download has the new name', $inBucket( $new ) && !$inBucket( $key ) && expMatrixRename::references( $new ) === 1
+             && strpos( rawurldecode( $a['location'] ), "filename*=UTF-8''" . rawurlencode( basename( $new ) ) ) !== false && @file_get_contents( $a['location'] ) === 'from a Mac', $a['location'] );
+    }
+    else
+        echo "NOT RUN names as macOS writes them, new files: this PHP has no intl\n";
+    // in the bucket since long, with two characters, in a folder with such a name
+    $old = "uploads/$run/U\u{308}bersicht/$two";
+    $seed( $old, 'old one', array( 'content-type' => 'application/pdf' ) );
+    $list = $boss->ask( 'expmatrix/files/(folder)/' . $usageOf( "uploads/$run/U\u{308}bersicht/" ) );
+    $ok( 'an old file with two characters: in the list', $list['status'] === 200 && strpos( $list['body'], $usageOf( $old ) ) !== false, $list['status'] );
+    $page = $boss->ask( 'expmatrix/file/' . $usageOf( $old ) );
+    $ok( '... has its page', $page['status'] === 200 && strpos( $page['body'], $two ) !== false, $page['status'] );
+    $a = $boss->ask( 'expmatrix/open/' . $usageOf( $old ) );
+    $ok( '... opens', $signed( $a ) && @file_get_contents( $a['location'] ) === 'old one', $a['location'] );
+    $reads( '... an old file with two characters', $old, 'old one' );
+} );
+
 $part( 'what the file manager says', function () use ( $run, $own, $options, $ok, $seed, $browsers, $usageOf, $inBucket ) {
     $boss = $browsers['administrator'];
     $key = $own( 'gone & away.txt' );

@@ -14,7 +14,7 @@ oder für einen einzelnen Siteaccess in `settings/siteaccess/<name>/expmatrix.in
 | PathStyle | enabled mit Endpoint | `enabled`: `https://host/bucket/datei`, `disabled`: `https://bucket.host/datei` |
 | Timeout | 10 | Sekunden Wartezeit; ein Upload endet nach 60 Sekunden ohne Fortschritt, eine Kopie im Bucket nach 5 Minuten |
 | WriteAccess | disabled | `disabled`, `prefix` oder `enabled` |
-| WritePrefix |  | der Ordner, in den geschrieben werden darf, mindestens 4 Zeichen, mit Schrägstrich am Ende |
+| WritePrefix |  | der Ordner, in den geschrieben werden darf, mindestens 4 Zeichen, mit Schrägstrich am Ende. Der Ordner darunter, den das Bearbeitungsformular aus der Adresse des Inhalts bildet, hat nur einfache Buchstaben, damit neue Uploads in denselben Ordner gehen wie die früheren |
 | DownloadLinks | signed | `signed` oder `public`, siehe [Datentyp](datatype.md) |
 | SignedLinkSeconds | 300 | Gültigkeit einer signierten Adresse, 10 bis 86400 |
 | SignedUrlFolders[] |  | Ordner, deren Dateien ein Template mit `expmatrix_signed_url` signieren darf, jeder mit Schrägstrich am Ende; jeder, der die Seite sieht, bekommt diese Dateien |

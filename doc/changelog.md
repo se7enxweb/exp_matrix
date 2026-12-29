@@ -2,12 +2,19 @@
 
 [Deutsch](de/changelog.md)
 
-## 1.0.1 (not released yet)
+## 1.0.1 (2026-12-29)
 
 - Fixed: renaming, moving or copying a very large file may take the storage service 5 minutes. After one minute it was reported as failed,
   although the service finished it.
 - Fixed: `exp:matrix:check` never waits for an answer when there is no terminal. It says so and names `--yes`.
 - Added: `exp:matrix:check` also asks whether the end of an upload in parts leaves an existing file alone.
+- Fixed: a large upload in parts looks again whether its name is free right before the parts are put together. With a service that ignores
+  the condition against overwriting, a file that somebody stored under this name while the upload was running was overwritten. With Amazon S3
+  the service itself refuses that, by its documentation.
+- Added: [which services work](compatibility.md): what was tested, what the documentation of the providers says, and the settings for each. SeaweedFS,
+  RustFS, Versity S3 Gateway, Garage and CloudServer were tested.
+- Added: PHP 7.4. The extension needs PHP 7.4 to 8.6 now.
+- Added: where the extension is installed and not set up, its commands say so in one sentence and do nothing.
 - Fixed: file and folder names keep their letters, `Größe.pdf` as well as names in other scripts. Files that are stored already keep
   the name they have.
 - Fixed: in the edit form, a folder that is typed counts for uploads at once, also without *Go there*.

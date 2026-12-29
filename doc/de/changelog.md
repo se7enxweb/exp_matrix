@@ -2,12 +2,19 @@
 
 [English](../changelog.md)
 
-## 1.0.1 (noch nicht veröffentlicht)
+## 1.0.1 (2026-12-29)
 
 - Behoben: Umbenennen, Verschieben oder Kopieren einer sehr großen Datei darf beim Speicherdienst 5 Minuten dauern. Nach einer Minute
   wurde es als gescheitert gemeldet, obwohl der Dienst es zu Ende brachte.
 - Behoben: `exp:matrix:check` wartet ohne Terminal nie auf eine Antwort. Es sagt das und nennt `--yes`.
 - Neu: `exp:matrix:check` fragt auch, ob das Ende eines Uploads in Teilen eine vorhandene Datei in Ruhe lässt.
+- Behoben: Ein großer Upload in Teilen sieht unmittelbar vor dem Zusammensetzen noch einmal nach, ob sein Name frei ist. Bei einem Dienst, der die
+  Bedingung gegen das Überschreiben übergeht, wurde eine Datei überschrieben, die jemand während des Uploads unter diesem Namen abgelegt
+  hatte. Bei Amazon S3 lehnt das laut Dokumentation der Dienst selbst ab.
+- Neu: [Welche Dienste funktionieren](compatibility.md): was getestet ist, was die Dokumentation der Anbieter sagt, und die Einstellungen für jeden.
+  SeaweedFS, RustFS, Versity S3 Gateway, Garage und CloudServer wurden getestet.
+- Neu: PHP 7.4. Die Erweiterung braucht jetzt PHP 7.4 bis 8.6.
+- Neu: Wo die Erweiterung installiert und nicht eingerichtet ist, sagen ihre Befehle das in einem Satz und tun nichts.
 - Behoben: Namen von Dateien und Ordnern behalten ihre Buchstaben, `Größe.pdf` ebenso wie Namen in anderen Schriften. Schon
   gespeicherte Dateien behalten den Namen, den sie haben.
 - Behoben: Im Bearbeitungsformular gilt ein eingetippter Ordner sofort für das Hochladen, auch ohne *Dorthin*.

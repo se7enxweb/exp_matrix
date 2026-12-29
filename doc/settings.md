@@ -21,7 +21,7 @@ or into `settings/siteaccess/<name>/expmatrix.ini.append.php` for one siteaccess
 | BrowserUpload | disabled | `enabled`: the edit form sends files from the browser straight to the bucket; needs a CORS rule |
 | UploadsPerHour | 60 | uploads of one user in one hour with the plain file field of the edit form; the file manager asks for the policy `expmatrix/upload` instead |
 | AllowedFileExtensions[] | see below | endings accepted for uploads; `*` accepts everything that is not refused |
-| FileSizeLimit | 1048576 | largest upload in KB (1 GB); S3 takes 5 GB at most in one request |
+| FileSizeLimit | 1048576 | largest upload in KB (1 GB); never more than 5 GB, also in parts |
 | OnePieceLimit | 0 | largest file in KB in one request, for the plain file field; larger ones go in parts in the file manager. 0: what PHP takes. Parts need at least 5184 |
 | UniqueFolder | disabled | `enabled`: a random folder in front of the name of each uploaded file, in the edit form and in the file manager |
 | UploadsAtOnce | 3 | files the browser uploads at the same time in the file manager, 1 to 6 |

@@ -8,6 +8,14 @@
   although the service finished it.
 - Fixed: `exp:matrix:check` never waits for an answer when there is no terminal. It says so and names `--yes`.
 - Added: `exp:matrix:check` also asks whether the end of an upload in parts leaves an existing file alone.
+- Fixed: file and folder names keep their letters, `Größe.pdf` as well as names in other scripts. Files that are stored already keep
+  the name they have.
+- Fixed: in the edit form, a folder that is typed counts for uploads at once, also without *Go there*.
+- Fixed: after a new sign-in in another tab, renaming, deleting and new folders in the edit form work without loading the page again.
+- Added: the file manager says that a file was uploaded or deleted, or a folder made.
+- Added: a file over 5 GB that another program put into the bucket cannot be renamed, moved or copied; the message says why.
+- Updated: units of time in German; the list of files fits narrow pages.
+- Correction: the notes of 1.0.0 say that files over 5 GB can be uploaded. That was wrong. Uploads end at 5 GB, in parts as well.
 
 ## 1.0.0 (2026-12-29)
 

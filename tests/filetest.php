@@ -516,8 +516,17 @@ $part( 'names of uploads', function () use ( $options, $ok, $run, $seed, $inBuck
     $ok( 'taken once: -1', $put( 'Report 2026.pdf', 'second' ) === 'Report_2026-1.pdf' );
     $ok( 'taken twice: -2', $put( 'Report 2026.pdf', 'number three' ) === 'Report_2026-2.pdf' );
     $ok( '... all three have their own content', $read( 'Report_2026.pdf' ) === 'one' && $read( 'Report_2026-1.pdf' ) === 'second' && $read( 'Report_2026-2.pdf' ) === 'number three' );
-    $names = array( $put( "M\u{fc}ller.pdf" ), $put( "M\u{f6}ller.pdf" ), $put( "\u{c4}\u{d6}\u{dc}.pdf" ), $put( "\u{df}.pdf" ) );
-    $ok( 'umlauts: two names that become the same both stay', $names === array( 'M_ller.pdf', 'M_ller-1.pdf', 'file.pdf', 'file-1.pdf' ), implode( ', ', $names ) );
+    $names = array( $put( "M\u{fc}ller.pdf" ), $put( "M\u{f6}ller.pdf" ), $put( "\u{c4}\u{d6}\u{dc}.pdf" ), $put( "\u{df}.pdf" ), $put( "M\u{fc}ller.pdf" ) );
+    $ok( 'umlauts stay in the name, and a second file of it gets a number', $names === array( "M\u{fc}ller.pdf", "M\u{f6}ller.pdf", "\u{c4}\u{d6}\u{dc}.pdf", "\u{df}.pdf", "M\u{fc}ller-1.pdf" ), implode( ', ', $names ) );
+    $names = array( $put( "a\u{202e}fdp.pdf" ), $put( "\u{1f389}.pdf" ), $put( "\xff\xfe.pdf" ) );
+    $ok( 'signs that turn the text around, pictures and broken letters do not', $names === array( 'a_fdp.pdf', 'file.pdf', 'file-1.pdf' ), implode( ', ', $names ) );
+    if ( class_exists( 'Normalizer' ) )
+        $ok( 'an umlaut of two characters (macOS) is stored as one', $put( "Gro\u{308}sse.pdf" ) === "Gr\u{f6}sse.pdf" );
+    foreach ( array( "\u{fc}", "\u{6f22}" ) as $letter )
+    {
+        $long = $put( str_repeat( $letter, 300 ) . '.pdf' );
+        $ok( 'a long name is cut between two letters and keeps its ending', preg_match( '//u', $long ) && strlen( $long ) <= 200 && mb_strlen( $long, 'UTF-8' ) <= 120 && preg_match( "/^$letter+\.pdf\z/u", $long ), $long );
+    }
     $ok( 'a name without an ending', array( $put( 'README' ), $put( 'README' ) ) === array( 'README', 'README-1' ) );
     $seed( "uploads/news/$run/foreign.pdf", 'foreign' );
     $ok( 'a file of others is not overwritten', $put( 'foreign.pdf' ) === 'foreign-1.pdf' && $read( 'foreign.pdf' ) === 'foreign' );
@@ -638,6 +647,56 @@ $part( 'names with a dot part', function () use ( $run, $seed, $browsers, $ok, $
             $a = $browsers['administrator']->ask( "expmatrix/$page/" . $usageOf( $key ) );
             $ok( "$page of " . substr( $key, 15 ) . ': an answer, no broken page', in_array( $a['status'], array( 200, 302, 404 ), true ) && !$signed( $a ) && strpos( $a['body'], 'Fatal' ) === false && strpos( $a['body'], 'Uncaught' ) === false && strlen( $a['body'] ) > 500, $a['status'] . ' ' . strlen( $a['body'] ) );
         }
+} );
+
+$part( 'names in every script', function () use ( $run, $options, $ok, $make, $browsers, $path, $signed, $usageOf ) {
+    $new = $options['fake'] . '/letters.txt';
+    foreach ( array( "Gr\u{f6}\u{df}e.pdf", "\u{41e}\u{442}\u{447}\u{451}\u{442} 2026.pdf", "\u{65e5}\u{672c}\u{5831}\u{544a}.pdf", "\u{62a}\u{642}\u{631}\u{64a}\u{631}.pdf", "\u{939}\u{93f}\u{928}\u{94d}\u{926}\u{940}.pdf" ) as $given )
+    {
+        $name = str_replace( ' ', '_', $given );
+        file_put_contents( $new, "text of $name" );
+        $browsers['administrator']->ask( '' );
+        $a = $browsers['administrator']->ask( 'expmatrix/files/(folder)/' . $usageOf( "uploads/$run/" ), array( 'UploadButton' => '1', 'UploadFile' => new CURLFile( $new, 'application/pdf', $given ) ) );
+        $key = "uploads/$run/$name";
+        $ok( "$name: uploaded in the file manager, under this name", $a['status'] === 302 && strpos( $a['location'], $usageOf( $key ) ) !== false && expMatrixClient::instance()->head( $key ) !== null, $a['status'] . ' ' . $a['location'] );
+        $page = $browsers['administrator']->ask( 'expmatrix/file/' . $usageOf( $key ) )['body'];
+        $ok( '... the page says it is there, once', strpos( $page, "$name is in the bucket." ) !== false && strpos( $browsers['administrator']->ask( 'expmatrix/file/' . $usageOf( $key ) )['body'], 'is in the bucket.' ) === false );
+        $object = $make( 'Letters', $key, 1 );
+        $map = $object->dataMap();
+        $ok( '... the content holds this path, and is found by it', $map['file']->attribute( 'data_text' ) === $key && expMatrixRename::references( $key ) === 1, $map['file']->attribute( 'data_text' ) );
+        $a = $browsers['member']->ask( $path( $object ) );
+        parse_str( (string)parse_url( $a['location'], PHP_URL_QUERY ), $query );
+        $ok( '... a reader gets a signed address of it', $signed( $a ) && rawurldecode( (string)parse_url( $a['location'], PHP_URL_PATH ) ) === "/fake-bucket/$key", $a['location'] );
+        $ok( '... with this name for the download', strpos( $query['response-content-disposition'], "filename*=UTF-8''" . rawurlencode( $name ) ) !== false, $query['response-content-disposition'] );
+        $ok( '... and the file', @file_get_contents( $a['location'] ) === "text of $name" );
+        $browsers['administrator']->ask( 'expmatrix/file/' . $usageOf( $key ), array( 'RenameButton' => '1', 'NewName' => "uploads/$run/new-$name", 'Repoint' => '1' ) );
+        $map = eZContentObject::fetch( $object->attribute( 'id' ) )->dataMap();
+        $rows = expMatrixRename::usage( "uploads/$run/new-$name" );
+        $ok( '... renamed, and the content follows', count( (array)$rows ) === 1 && expMatrixClient::instance()->head( $key ) === null && expMatrixClient::instance()->head( "uploads/$run/new-$name" ) !== null );
+    }
+} );
+
+$part( 'what the file manager says', function () use ( $run, $own, $options, $ok, $seed, $browsers, $usageOf, $inBucket ) {
+    $boss = $browsers['administrator'];
+    $key = $own( 'gone & away.txt' );
+    $boss->ask( 'expmatrix/file/' . $usageOf( $key ) );
+    $a = $boss->ask( 'expmatrix/file/' . $usageOf( $key ), array( 'DeleteButton' => '1' ) );
+    $list = 'expmatrix/files/(folder)/' . $usageOf( "uploads/$run/" );
+    $body = $boss->ask( $list )['body'];
+    $ok( 'a deleted file: the list says so, with the name', $a['status'] === 302 && !$inBucket( $key ) && strpos( $body, 'gone &amp; away.txt is deleted.' ) !== false, $a['status'] );
+    $ok( '... once', strpos( $boss->ask( $list )['body'], 'is deleted.' ) === false );
+    $boss->ask( $list, array( 'NewFolderButton' => '1', 'FolderName' => "\u{dc}bersicht" ) );
+    $body = $boss->ask( 'expmatrix/files/(folder)/' . $usageOf( "uploads/$run/\u{dc}bersicht/" ) )['body'];
+    $ok( 'a new folder keeps its letters, and its page says that it is made', $inBucket( "uploads/$run/\u{dc}bersicht/" ) && strpos( $body, "The folder \u{dc}bersicht is made." ) !== false );
+    // a file of another program that is larger than what S3 copies at once
+    $large = "uploads/$run/large.iso";
+    $seed( $large, 'x' );
+    $file = $options['fake'] . '/' . hash( 'sha256', $large ) . '.json';
+    file_put_contents( $file, json_encode( array( 'size' => 5368709121 ) + json_decode( file_get_contents( $file ), true ) ) );
+    $body = $boss->ask( 'expmatrix/file/' . $usageOf( $large ), array( 'RenameButton' => '1', 'NewName' => "uploads/$run/other.iso" ) )['body'];
+    $ok( 'a file over 5 GB: a rename says why it cannot be done, and what can', strpos( $body, 'larger than 5 GB' ) !== false && strpos( $body, 'upload it again' ) !== false && !$inBucket( "uploads/$run/other.iso" ) );
+    $a = json_decode( $boss->ask( 'expmatrix/panel/copy', array( 'key' => $large, 'new' => "uploads/$run/other.iso" ) )['body'], true );
+    $ok( '... a copy too', isset( $a['error'] ) && strpos( $a['error'], 'larger than 5 GB' ) !== false, json_encode( $a ) );
 } );
 
 // Does not depend on the database, and takes a minute: once is enough

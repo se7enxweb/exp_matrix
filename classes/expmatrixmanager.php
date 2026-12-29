@@ -321,6 +321,7 @@ class expMatrixManager
         $this->assertWritable( $new );
         self::assertName( $new );
         $this->assertFree( $new );
+        $this->assertCopyable( $old );
         $this->client->copy( $old, $new );
         self::audit( 'copy', $old, $new );
         return $new;
@@ -342,6 +343,7 @@ class expMatrixManager
         if ( $repoint && $usage['count'] && !$usage['may_edit'] )
             throw new RuntimeException( ezpI18n::tr( 'extension/exp_matrix', 'You may not edit all content that uses this file, so its links cannot be changed.' ) );
         $this->assertFree( $new );
+        $this->assertCopyable( $old );
         $copy = $this->client->copy( $old, $new );
         self::audit( 'rename', $old, $new );
         $changed = $repoint ? expMatrixRename::repoint( $old, $new, $copy['size'] ) : 0;
@@ -406,6 +408,30 @@ class expMatrixManager
         if ( $this->client->head( $key ) !== null )
             throw new RuntimeException( ezpI18n::tr( 'extension/exp_matrix', 'There is a file of this name already. It is not overwritten.' ), expMatrixFiles::TAKEN );
         self::assertNotHeld( $key );
+    }
+
+    /** S3 copies 5 GB at once, and a rename is a copy. Such a file comes from another program: uploads here end at 5 GB */
+    private function assertCopyable( $key )
+    {
+        $file = $this->client->head( $key );
+        if ( $file !== null && $file['size'] > expMatrixClient::MAX_PUT )
+            throw new RuntimeException( ezpI18n::tr( 'extension/exp_matrix', 'This file is larger than 5 GB. The storage service copies at most 5 GB at once, so the file cannot be renamed, moved or copied here. The program that put it into the bucket can upload it again under the new name.' ) );
+    }
+
+    /** What the next page says about a change that was carried out: uploaded, deleted, folder, renamed or copied, and the name */
+    public static function remember( $what, $name )
+    {
+        eZHTTPTool::instance()->setSessionVariable( 'expmatrix_message', array( $what, $name ) );
+    }
+
+    /** @return array what, name; both '' when nothing was changed. It is said once */
+    public static function remembered()
+    {
+        $http = eZHTTPTool::instance();
+        $said = $http->hasSessionVariable( 'expmatrix_message' ) ? $http->sessionVariable( 'expmatrix_message' ) : null;
+        if ( $said !== null )
+            $http->removeSessionVariable( 'expmatrix_message' );
+        return is_array( $said ) && count( $said ) === 2 ? array( 'what' => (string)$said[0], 'name' => (string)$said[1] ) : array( 'what' => '', 'name' => '' );
     }
 
     /** The right, the path and the ending for a new file, also while its parts are under way */

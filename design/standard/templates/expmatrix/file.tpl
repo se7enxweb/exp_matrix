@@ -7,8 +7,9 @@
 
 <div class="box-bc"><div class="box-ml"><div class="box-content">
 
-{if $message|eq( 'renamed' )}<div class="a4-notice is-ok" role="status"><p>{'The file has its new name.'|i18n( 'extension/exp_matrix' )}</p></div>{/if}
-{if $message|eq( 'copied' )}<div class="a4-notice is-ok" role="status"><p>{'The file is copied to the new name. The old file stays: content still uses it, or it was not put there by this extension.'|i18n( 'extension/exp_matrix' )}</p></div>{/if}
+{if $message.what|eq( 'uploaded' )}<div class="a4-notice is-ok" role="status"><p>{'%name is in the bucket.'|i18n( 'extension/exp_matrix',, hash( '%name', $message.name ) )|wash}</p></div>{/if}
+{if $message.what|eq( 'renamed' )}<div class="a4-notice is-ok" role="status"><p>{'The file has its new name.'|i18n( 'extension/exp_matrix' )}</p></div>{/if}
+{if $message.what|eq( 'copied' )}<div class="a4-notice is-ok" role="status"><p>{'The file is copied to the new name. The old file stays: content still uses it, or it was not put there by this extension.'|i18n( 'extension/exp_matrix' )}</p></div>{/if}
 {foreach $errors as $error}<div class="a4-notice is-bad" role="alert"><p>{$error|wash}</p></div>{/foreach}
 
 {if $file}

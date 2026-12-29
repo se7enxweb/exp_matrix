@@ -74,7 +74,7 @@ WritePrefix=uploads/
 */ ?>
 ```
 
-`FileSizeLimit` legt die größte Datei beim Hochladen in KB fest. Ohne diesen Wert gilt 1 GB, oder, wenn die Zugangsdaten noch
+`FileSizeLimit` legt die größte Datei beim Hochladen in KB fest; mehr als 5 GB gehen nie. Ohne diesen Wert gilt 1 GB, oder, wenn die Zugangsdaten noch
 aus `s3.ini` kommen, nur die Grenze von PHP (`upload_max_filesize`, `post_max_size`). Exponential hat keine eigene Grenze
 für Dateien. Deshalb einen Wert setzen, der zur Website passt, zum Beispiel `FileSizeLimit=204800` für 200 MB.
 `OnePieceLimit` begrenzt eine Datei, die in einer einzigen Anfrage kommt, etwa im einfachen Dateifeld; größere gehen dann in der

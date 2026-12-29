@@ -8,6 +8,17 @@
   wurde es als gescheitert gemeldet, obwohl der Dienst es zu Ende brachte.
 - Behoben: `exp:matrix:check` wartet ohne Terminal nie auf eine Antwort. Es sagt das und nennt `--yes`.
 - Neu: `exp:matrix:check` fragt auch, ob das Ende eines Uploads in Teilen eine vorhandene Datei in Ruhe lässt.
+- Behoben: Namen von Dateien und Ordnern behalten ihre Buchstaben, `Größe.pdf` ebenso wie Namen in anderen Schriften. Schon
+  gespeicherte Dateien behalten den Namen, den sie haben.
+- Behoben: Im Bearbeitungsformular gilt ein eingetippter Ordner sofort für das Hochladen, auch ohne *Dorthin*.
+- Behoben: Nach einer neuen Anmeldung in einem anderen Tab gehen Umbenennen, Löschen und neue Ordner im Bearbeitungsformular, ohne die
+  Seite neu zu laden.
+- Neu: Die Dateiverwaltung sagt, dass eine Datei hochgeladen oder gelöscht oder ein Ordner angelegt ist.
+- Neu: Eine Datei über 5 GB, die ein anderes Programm in den Bucket gelegt hat, lässt sich nicht umbenennen, verschieben oder kopieren;
+  die Meldung sagt, warum.
+- Geändert: Zeiteinheiten auf Deutsch; die Liste der Dateien passt auf schmale Seiten.
+- Berichtigung: In den Hinweisen zu 1.0.0 steht, Dateien über 5 GB ließen sich hochladen. Das war falsch. Uploads enden bei 5 GB, auch
+  in Teilen.
 
 ## 1.0.0 (2026-12-29)
 

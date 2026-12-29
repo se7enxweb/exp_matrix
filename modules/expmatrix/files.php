@@ -44,11 +44,13 @@ try
         if ( !is_object( $file ) )
             throw new RuntimeException( ezpI18n::tr( 'extension/exp_matrix', 'No file arrived. Choose a file, and mind the size limit.' ) );
         $key = $manager->upload( $folder . ( expMatrixFiles::uniqueFolder() ? expMatrixFiles::randomFolder() : '' ), $file );
+        expMatrixManager::remember( 'uploaded', basename( $key ) );
         return $Module->redirectTo( '/expmatrix/file/' . expMatrixManager::encode( $key ) );
     }
     if ( $Module->isCurrentAction( 'NewFolder' ) )
     {
         $key = $manager->newFolder( $folder, $http->postVariable( 'FolderName', '' ) );
+        expMatrixManager::remember( 'folder', basename( $key ) );
         return $Module->redirectTo( '/expmatrix/files/(folder)/' . expMatrixManager::encode( $key ) );
     }
 }
@@ -79,6 +81,7 @@ $tpl->setVariable( 'first_page', $next === '' );
 $tpl->setVariable( 'first_url', $here . ( $search !== '' ? '/(search)/' . expMatrixManager::encode( $search ) : '' ) );
 $tpl->setVariable( 'next_url', $list && $list['next'] !== '' ? $here . ( $search !== '' ? '/(search)/' . expMatrixManager::encode( $search ) : '' ) . '/(next)/' . expMatrixManager::encode( $list['next'] ) : '' );
 $tpl->setVariable( 'errors', $errors );
+$tpl->setVariable( 'message', expMatrixManager::remembered() );
 $tpl->setVariable( 'warning', expMatrixMigration::conflict() );
 $tpl->setVariable( 'may_upload', expMatrixManager::may( 'upload' ) );
 $tpl->setVariable( 'upload_reason', $uploadReason );

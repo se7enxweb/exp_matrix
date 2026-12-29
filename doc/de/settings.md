@@ -21,7 +21,7 @@ oder für einen einzelnen Siteaccess in `settings/siteaccess/<name>/expmatrix.in
 | BrowserUpload | disabled | `enabled`: Das Formular sendet Dateien vom Browser direkt in den Bucket; braucht eine CORS-Regel |
 | UploadsPerHour | 60 | Uploads eines Benutzers pro Stunde mit dem einfachen Dateifeld des Bearbeitungsformulars; die Dateiverwaltung verlangt stattdessen die Richtlinie `expmatrix/upload` |
 | AllowedFileExtensions[] | siehe unten | erlaubte Endungen; `*` erlaubt alles, was nicht verboten ist |
-| FileSizeLimit | 1048576 | größter Upload in KB (1 GB); S3 nimmt höchstens 5 GB pro Anfrage |
+| FileSizeLimit | 1048576 | größter Upload in KB (1 GB); nie mehr als 5 GB, auch in Teilen |
 | OnePieceLimit | 0 | größte Datei in KB in einer Anfrage, für das einfache Dateifeld; größere gehen in der Dateiverwaltung in Teilen. 0: was PHP annimmt. Teile brauchen mindestens 5184 |
 | UniqueFolder | disabled | `enabled`: ein zufälliger Ordner vor dem Namen jeder hochgeladenen Datei, im Bearbeitungsformular und in der Dateiverwaltung |
 | UploadsAtOnce | 3 | Dateien, die der Browser in der Dateiverwaltung gleichzeitig hochlädt, 1 bis 6 |

@@ -70,7 +70,7 @@ WritePrefix=uploads/
 */ ?>
 ```
 
-`FileSizeLimit` sets the largest upload in KB. Without it the limit is 1 GB, or, where the access data still come from
+`FileSizeLimit` sets the largest upload in KB; more than 5 GB is never possible. Without it the limit is 1 GB, or, where the access data still come from
 `s3.ini`, only the one of PHP (`upload_max_filesize`, `post_max_size`). Exponential has no limit of its own for files, so
 set one that suits the site, for example `FileSizeLimit=204800` for 200 MB. `OnePieceLimit` is the limit for a file
 that goes in one request, such as in the plain file field; larger files then go in parts in the file manager.

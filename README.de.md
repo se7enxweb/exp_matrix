@@ -12,7 +12,7 @@ Große Dateien liegen in einem Bucket, die Inhalte enthalten ihre Pfade, und die
   Umbenennen, Löschen. Sie zeigt, welche Inhalte eine Datei verwenden.
 - **Schreibsperre**: Es wird nichts geschrieben, bis Sie es erlauben, und dann nur unterhalb des genannten Ordners. Eine
   vorhandene Datei wird nicht überschrieben, und löschen lassen sich nur Dateien, die diese Erweiterung abgelegt hat.
-- **Große Dateien gehen in Teilen**, viele auf einmal, mit Warteschlange, Fortschrittsbalken und neuen Versuchen nach einer
+- **Große Dateien gehen in Teilen**, bis 5 GB je Datei, viele auf einmal, mit Warteschlange, Fortschrittsbalken und neuen Versuchen nach einer
   unterbrochenen Verbindung.
 - **Umbenennen** durch Ändern des Pfads im Inhalt, mit Workflow-Ereignis oder Cronjob.
 - Kein Schlüssel des Buckets steht je in einer Seite.

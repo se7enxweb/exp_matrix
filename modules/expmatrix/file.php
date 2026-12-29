@@ -30,12 +30,13 @@ try
     {
         $newName = (string)$http->postVariable( 'NewName', '' );
         $done = $manager->rename( $key, $newName, $http->hasPostVariable( 'Repoint' ) );
-        $http->setSessionVariable( 'expmatrix_message', $done['deleted'] ? 'renamed' : 'copied' );
+        expMatrixManager::remember( $done['deleted'] ? 'renamed' : 'copied', basename( $done['key'] ) );
         return $Module->redirectTo( '/expmatrix/file/' . expMatrixManager::encode( $done['key'] ) );
     }
     if ( $Module->isCurrentAction( 'Delete' ) )
     {
         $manager->delete( $key, $http->hasPostVariable( 'DeleteUsed' ) );
+        expMatrixManager::remember( 'deleted', basename( $key ) );
         return $Module->redirectTo( '/expmatrix/files' . ( $folder !== '' ? '/(folder)/' . expMatrixManager::encode( $folder ) : '' ) );
     }
 }
@@ -54,10 +55,6 @@ catch ( RuntimeException $e )
 if ( $file === null && !$errors )
     return $Module->handleError( eZError::KERNEL_NOT_AVAILABLE, 'kernel' );
 
-$message = $http->hasSessionVariable( 'expmatrix_message' ) ? $http->sessionVariable( 'expmatrix_message' ) : '';
-if ( $message !== '' )
-    $http->removeSessionVariable( 'expmatrix_message' );
-
 $tpl = eZTemplate::factory();
 $tpl->setVariable( 'file', $file === null ? false : $file );
 $tpl->setVariable( 'key', $key );
@@ -65,7 +62,7 @@ $tpl->setVariable( 'new_name', $newName );
 $tpl->setVariable( 'folder', $folder );
 $tpl->setVariable( 'crumbs', expMatrixManager::crumbs( $folder ) );
 $tpl->setVariable( 'errors', $errors );
-$tpl->setVariable( 'message', $message );
+$tpl->setVariable( 'message', expMatrixManager::remembered() );
 $tpl->setVariable( 'may_manage', expMatrixManager::may( 'manage' ) );
 $tpl->setVariable( 'link_seconds', expMatrixFiles::linkSeconds() );
 

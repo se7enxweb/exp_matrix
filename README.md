@@ -12,7 +12,7 @@ Large files live in a bucket, your content holds their paths, and the site decid
   shows which content uses a file.
 - **Write lock**: nothing is written until you allow it, and then only below the folder you name. A file that exists is
   not overwritten, and only files this extension put there can be deleted.
-- **Large files go in parts**, many at once, with a queue, a progress bar and new tries after a lost connection.
+- **Large files go in parts**, up to 5 GB each, many at once, with a queue, a progress bar and new tries after a lost connection.
 - **Rename** by changing the path in the content, with a workflow event or a cron part.
 - No key of the bucket is ever in a page.
 

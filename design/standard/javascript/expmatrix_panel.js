@@ -116,17 +116,38 @@
         },
 
         token: function () {
+            if (this.freshToken) {
+                return this.freshToken;
+            }
             var input = this.form ? this.form.querySelector('input[name="ezxform_token"]') : null;
             return input ? input.value : '';
         },
 
         change: function (action, values) {
-            var body = new URLSearchParams();
-            Object.keys(values).forEach(function (name) {
-                body.append(name, values[name]);
-            });
-            body.append('ezxform_token', this.token());
-            return fetch(this.box.getAttribute('data-url') + '/' + action, {method: 'POST', credentials: 'same-origin', headers: {Accept: 'application/json'}, body: body}).then(this.answer.bind(this));
+            var panel = this;
+            var send = function () {
+                var body = new URLSearchParams();
+                Object.keys(values).forEach(function (name) {
+                    body.append(name, values[name]);
+                });
+                body.append('ezxform_token', panel.token());
+                return fetch(panel.box.getAttribute('data-url') + '/' + action, {method: 'POST', credentials: 'same-origin', headers: {Accept: 'application/json'}, body: body});
+            };
+            return send().then(function (response) {
+                // refused before anything was done: the page has the token of an earlier session. Once more with the one of now
+                if (response.status !== 401 && response.status !== 403) {
+                    return response;
+                }
+                return panel.ask('token', {}).then(function (data) {
+                    if (!data.token || data.token === panel.token()) {
+                        return response;
+                    }
+                    panel.freshToken = data.token;
+                    return send();
+                }, function () {
+                    return response;
+                });
+            }).then(this.answer.bind(this));
         },
 
         /** All files in and below a folder, 1000 at most */
@@ -189,6 +210,9 @@
                         rows.textContent = '';
                     }
                     panel.say(error.message, true);
+                    // still in the folder of before, for uploads too
+                    panel.part('folder').value = panel.folder;
+                    panel.typed();
                 }
             }).then(function () {
                 if (request === panel.request) {
@@ -199,13 +223,25 @@
         },
 
         go: function (folder) {
-            if (folder !== this.folder || this.search) {
-                this.back.push(this.folder);
-                this.button('back').disabled = false;
-            }
+            var panel = this;
+            var from = this.folder;
+            var moves = folder !== from || this.search;
             this.part('search').value = '';
             this.say('');
-            return this.show(folder, '');
+            return this.show(folder, '').then(function () {
+                if (moves && panel.folder === folder) {
+                    panel.back.push(from);
+                    panel.button('back').disabled = false;
+                }
+            });
+        },
+
+        /** The folder that is typed counts at once, also without "Go there": files dropped now go into it */
+        typed: function () {
+            var uploads = this.box.querySelector('[data-expmatrix-uploads]');
+            if (uploads) {
+                uploads.setAttribute('data-folder', folderName(this.part('folder').value));
+            }
         },
 
         reload: function () {
@@ -648,7 +684,8 @@
         /** The queue is through. One file: it is the one that is meant */
         arrived: function (keys) {
             var panel = this;
-            this.reload().then(function () {
+            var typed = folderName(this.part('folder').value);
+            (typed === this.folder ? this.reload() : this.go(typed)).then(function () {
                 if (keys.length === 1) {
                     panel.use({key: keys[0], name: keys[0].slice(parentOf(keys[0]).length)});
                 }
@@ -699,6 +736,12 @@
             ['input', 'change'].forEach(function (name) {
                 box.addEventListener(name, function (event) {
                     event.stopPropagation();
+                    if (event.target === panel.part('folder')) {
+                        panel.typed();
+                        if (name === 'change' && folderName(event.target.value) !== panel.folder) {
+                            doing.go();
+                        }
+                    }
                 });
             });
             document.addEventListener('click', function (event) {

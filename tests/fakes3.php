@@ -175,6 +175,8 @@ elseif ( $method === 'PUT' )
             $fail( 404, 'NoSuchKey' );
         $body = file_get_contents( $source['body'] );
     }
+    if ( $behave === 'slowcopy' && isset( $headers['x-amz-copy-source'] ) )      // a large file: nothing is heard for more than a minute
+        sleep( 65 );
     if ( $behave === 'copyerror' )
     {
         echo '<?xml version="1.0"?><Error><Code>InternalError</Code></Error>';

@@ -640,4 +640,22 @@ $part( 'names with a dot part', function () use ( $run, $seed, $browsers, $ok, $
         }
 } );
 
+// Does not depend on the database, and takes a minute: once is enough
+if ( eZDB::instance()->databaseName() === 'sqlite' )
+    $part( 'a slow copy', function () use ( $run, $own, $options, $ok ) {
+        $key = $own( 'slow.txt' );
+        file_put_contents( $options['fake'] . '/behave', 'slowcopy' );
+        try
+        {
+            $file = expMatrixClient::instance()->copy( $key, "uploads/$run/slow-copy.txt" );
+        }
+        finally
+        {
+            file_put_contents( $options['fake'] . '/behave', '' );
+        }
+        $ok( 'a copy S3 needs more than a minute for is waited for', $file['size'] === 5 && $file['own'] );
+    } );
+else
+    echo "NOT RUN a slow copy: SQLite does it, no database is asked\n";
+
 $finish();

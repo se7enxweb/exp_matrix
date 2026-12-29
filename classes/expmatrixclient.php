@@ -680,10 +680,11 @@ final class expMatrixClient
             $options[CURLOPT_CUSTOMREQUEST] = $method;
         if ( $method === 'POST' )
             $options[CURLOPT_POSTFIELDS] = $text;
-        if ( $method === 'PUT' )                    // a large file takes its time; only a standstill ends it
+        $copy = isset( $headers['x-amz-copy-source'] );
+        if ( $method === 'PUT' && !$copy )          // a large file takes its time; only a standstill ends it
             $options += array( CURLOPT_LOW_SPEED_LIMIT => 1024, CURLOPT_LOW_SPEED_TIME => 60 );
-        else                                        // putting many parts together takes S3 up to some minutes
-            $options[CURLOPT_TIMEOUT] = $method === 'POST' ? max( 300, $this->timeout ) : $this->timeout;
+        else                                        // copying a large file and putting many parts together take S3 up to some minutes, in silence
+            $options[CURLOPT_TIMEOUT] = $method === 'POST' || $copy ? max( 300, $this->timeout ) : $this->timeout;
         $options[CURLOPT_HTTPHEADER] = $lines;
 
         $curl = curl_init();

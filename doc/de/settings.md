@@ -12,7 +12,7 @@ oder für einen einzelnen Siteaccess in `settings/siteaccess/<name>/expmatrix.in
 | Region | us-west-2 | Region des Buckets |
 | Endpoint |  | anderer S3-kompatibler Dienst, `https://host[:port]` |
 | PathStyle | enabled mit Endpoint | `enabled`: `https://host/bucket/datei`, `disabled`: `https://bucket.host/datei` |
-| Timeout | 10 | Sekunden Wartezeit; ein Upload endet nach 60 Sekunden ohne Fortschritt |
+| Timeout | 10 | Sekunden Wartezeit; ein Upload endet nach 60 Sekunden ohne Fortschritt, eine Kopie im Bucket nach 5 Minuten |
 | WriteAccess | disabled | `disabled`, `prefix` oder `enabled` |
 | WritePrefix |  | der Ordner, in den geschrieben werden darf, mindestens 4 Zeichen, mit Schrägstrich am Ende |
 | DownloadLinks | signed | `signed` oder `public`, siehe [Datentyp](datatype.md) |

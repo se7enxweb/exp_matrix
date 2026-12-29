@@ -2,6 +2,12 @@
 
 [Deutsch](de/changelog.md)
 
+## 1.0.1 (not released yet)
+
+- Fixed: renaming, moving or copying a very large file may take the storage service 5 minutes. After one minute it was reported as failed,
+  although the service finished it.
+- Fixed: `exp:matrix:check` never waits for an answer when there is no terminal. It says so and names `--yes`.
+
 ## 1.0.0 (2026-12-29)
 
 First version under the name Exponential Matrix, made from ezs3upload 0.4.7.

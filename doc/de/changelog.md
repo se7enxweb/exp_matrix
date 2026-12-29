@@ -2,6 +2,12 @@
 
 [English](../changelog.md)
 
+## 1.0.1 (noch nicht veröffentlicht)
+
+- Behoben: Umbenennen, Verschieben oder Kopieren einer sehr großen Datei darf beim Speicherdienst 5 Minuten dauern. Nach einer Minute
+  wurde es als gescheitert gemeldet, obwohl der Dienst es zu Ende brachte.
+- Behoben: `exp:matrix:check` wartet ohne Terminal nie auf eine Antwort. Es sagt das und nennt `--yes`.
+
 ## 1.0.0 (2026-12-29)
 
 Erste Version unter dem Namen Exponential Matrix, entstanden aus ezs3upload 0.4.7.

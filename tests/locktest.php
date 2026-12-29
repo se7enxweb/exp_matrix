@@ -285,7 +285,7 @@ foreach ( array( '' => 'honoured', 'noconditions' => 'ignored' ) as $how => $exp
     $t->requests();
     $result = $c->testConditions();
     $outside = array_filter( $t->requests(), function ( $r ) { return strpos( $r['uri'], '/fake-bucket/x-uploads-test/expmatrix-check-' ) !== 0; } );
-    $t->ok( "conditions of the service: $expected", $result === array( 'left' => array(), 'put' => $expected, 'copy' => $expected, 'delete' => $expected ), json_encode( $result ) );
+    $t->ok( "conditions of the service: $expected", $result === array( 'left' => array(), 'put' => $expected, 'copy' => $expected, 'parts' => $expected, 'delete' => $expected ), json_encode( $result ) );
     $t->ok( '... only in its own folder, and nothing is left', !$outside && !$c->listFiles( 'x-uploads-test/expmatrix-check-' )['files'] );
 }
 $t->behave( 'stuck' );

@@ -136,6 +136,22 @@ jobs:
               run: |
                   timeout 120 bash -c 'until docker exec postgres psql -h 127.0.0.1 -U root -d matrix -c "CREATE EXTENSION IF NOT EXISTS pgcrypto" > /dev/null 2>&1; do sleep 2; done'
                   EXPMATRIX_DB=matrix EXPMATRIX_DB_PORT=33992 bash extension/exp_matrix/tests/runall.sh postgresql
+            - uses: actions/setup-go@v7
+              if: matrix.php == '8.6'
+              with: { go-version: '1.24', cache: false }
+            - uses: actions/cache@v6
+              if: matrix.php == '8.6'
+              id: minio
+              with:
+                  path: ~/go/bin/minio
+                  key: minio-9e49d5e7a648
+            - name: MinIO, its last release (no images or programs are published any more)
+              if: matrix.php == '8.6' && steps.minio.outputs.cache-hit != 'true'
+              run: CGO_ENABLED=0 go install github.com/minio/minio@9e49d5e7a648f00e26f2246f4dc28e6b07f8c84a
+            - name: SeaweedFS and MinIO
+              if: ${{ !cancelled() && matrix.php == '8.6' }}
+              working-directory: site
+              run: EXPMATRIX_MINIO=~/go/bin/minio bash extension/exp_matrix/tests/services.sh
             - name: Logs of a failed run
               if: failure()
               uses: actions/upload-artifact@v7

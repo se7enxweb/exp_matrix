@@ -601,7 +601,7 @@ $part( 'exp:matrix:check', function () use ( $options, $ok, $command, $writes ) 
         $ok( "... without a terminal, $what in the pipe: it does not wait, names --yes and sends nothing", $code === 1 && $writes() === $before && strpos( $output, 'Go on?' ) === false && strpos( $output, '--yes' ) !== false, "$code $output" );
     }
     list( $code, $output ) = $command( 'check', array( '--yes' ) );
-    $ok( '... a service that honours the conditions', $code === 0 && substr_count( $output, 'refused by the service' ) === 3, $output );
+    $ok( '... a service that honours the conditions', $code === 0 && substr_count( $output, 'refused by the service' ) === 4, $output );
     $list = eZSys::cacheDirectory() . '/override/override_' . md5( 'old' ) . '.php';
     eZDir::mkdir( dirname( $list ), false, true );
     file_put_contents( $list, "<?php // a list made before the activation\n" );
@@ -613,7 +613,7 @@ $part( 'exp:matrix:check', function () use ( $options, $ok, $command, $writes ) 
     file_put_contents( $options['fake'] . '/behave', 'noconditions' );
     list( $code, $output ) = $command( 'check', array(), "yes\n", true );
     file_put_contents( $options['fake'] . '/behave', '' );
-    $ok( '... a service that ignores them: said, and the command fails', $code === 1 && substr_count( $output, 'NOT refused' ) === 3, $output );
+    $ok( '... a service that ignores them: said, and the command fails', $code === 1 && substr_count( $output, 'NOT refused' ) === 4, $output );
     file_put_contents( $options['fake'] . '/behave', 'stuck' );
     list( $code, $output ) = $command( 'check', array( '--yes' ) );
     file_put_contents( $options['fake'] . '/behave', '' );

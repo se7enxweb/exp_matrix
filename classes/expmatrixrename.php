@@ -77,7 +77,7 @@ class expMatrixRename
             // S3 gave no answer: nothing is known, so nothing is changed
             return array( 'state' => self::MISSING, 'reason' => $e->getMessage(), 'size' => 0 );
         }
-        $refusal = expMatrixFiles::nameAllowed( basename( $new ) ) ? self::refusal( $client->lock(), $old, $new ) : 'files of this type are not accepted';
+        $refusal = expMatrixFiles::nameAllowed( expMatrixFiles::baseName( $new ) ) ? self::refusal( $client->lock(), $old, $new ) : 'files of this type are not accepted';
         if ( $refusal !== '' )
             return array( 'state' => self::FAILED, 'reason' => $refusal, 'size' => $source['size'] );
         try

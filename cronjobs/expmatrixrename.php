@@ -14,5 +14,10 @@ if ( !expMatrixCommandLine::is() )
     return;
 require_once dirname( __DIR__ ) . '/classes/expmatrixrename.php';
 
+if ( ( $problem = expMatrixCommandLine::notSetUp() ) !== '' )
+{
+    eZCLI::instance()->warning( $problem );
+    return;
+}
 $since = time() - 60 * max( 1, (int)expMatrixClient::setting( 'MinsAgo', 60 ) );
 expMatrixRename::runSubtree( (int)expMatrixClient::setting( 'ParentNodeID', 2 ), $since, function ( $line ) { eZCLI::instance()->output( $line ); } );

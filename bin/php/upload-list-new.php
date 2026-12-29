@@ -30,6 +30,11 @@ $options = $script->getOptions( '[subdirectory:][list:][storage-dir:][removetemp
                                        'removetempfile' => 'Delete each downloaded file after a successful upload' ),
                                 false, array( 'user' => true ) );
 $script->initialize();
+if ( ( $problem = expMatrixCommandLine::notSetUp() ) !== '' )
+{
+    $cli->error( $problem );
+    $script->shutdown( 1 );
+}
 
 $report = function ( $error, $name ) use ( $cli ) {
     if ( $error !== '' )

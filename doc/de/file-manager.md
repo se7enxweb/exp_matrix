@@ -11,8 +11,10 @@
   Dateien mit einem Teil `.` oder `..` im Pfad stehen als nicht bekannt in der Liste und lassen sich nicht öffnen.
 - **Die Seite einer Datei** zeigt Größe, Typ, Datum, bei Bildern eine Vorschau, und die Inhalte, die sie verwenden, auch in
   älteren Versionen.
-- **Hochladen und neuer Ordner**: Buchstaben ohne Umlaute, Ziffern, Punkt, Binde- und Unterstrich bleiben im Namen, alles andere
-  wird zum Unterstrich. Uploads laufen über PHP, dessen Grenzen zählen (`upload_max_filesize`, `post_max_size`).
+- **Hochladen und neuer Ordner**: Buchstaben und Ziffern jeder Schrift, Punkt, Binde- und Unterstrich bleiben im Namen; Leerzeichen
+  und andere Zeichen werden zum Unterstrich. Aus `Größe 1.pdf` wird `Größe_1.pdf`. Ein langer Name wird auf 120 Buchstaben (200
+  Bytes) gekürzt und behält seine Endung. macOS schreibt einen Umlaut als zwei Zeichen; mit der PHP-Erweiterung intl wird er wie
+  überall sonst als eines gespeichert. Uploads laufen über PHP, dessen Grenzen zählen (`upload_max_filesize`, `post_max_size`).
 - **Viele Dateien**: Beliebig viele Dateien oder einen Ordner auswählen oder ablegen; Dateien aus Unterordnern kommen mit, und alle
   landen im angezeigten Ordner. Einige laufen gleichzeitig (`UploadsAtOnce`), die anderen warten. Eine oder alle lassen sich anhalten,
   fortsetzen, abbrechen oder noch einmal versuchen. Der Balken zählt gesendete Bytes und Dateien, die im Bucket gefunden wurden, und
@@ -31,6 +33,8 @@
 - **Umbenennen**: Die Datei wird kopiert, die Kopie geprüft, und auf Wunsch werden die Inhalte geändert, wenn Sie alle bearbeiten
   dürfen. Die alte Datei wird nur gelöscht, wenn nichts sie mehr verwendet und diese Erweiterung sie abgelegt hat.
   Rechte (ACL) der alten Datei werden nicht kopiert.
+  S3 kopiert höchstens 5 GB auf einmal, und auch Uploads enden hier dort. Eine größere Datei, die ein anderes Programm in den Bucket
+  gelegt hat, lässt sich ansehen und herunterladen, aber nicht umbenennen, verschieben oder kopieren.
 - **Löschen**: nur Dateien, die diese Erweiterung abgelegt hat. Rückgängig nur über die Versionierung des Buckets.
 
 ## Im Bearbeitungsformular
@@ -38,7 +42,8 @@
 ![Der Dateimanager im Bearbeitungsformular: links Ordner und Dateien, rechts die gewählte Datei und die Uploads](../images/file-manager-edit-form.png)
 
 Wer `expmatrix/read` hat, findet den Dateimanager auch im Bearbeitungsformular des Datentyps, geöffnet über dem Pfad. Er beginnt im
-Ordner der gewählten Datei, sonst im Ordner für neue Uploads. Eine Datei anklicken und *Diese Datei verwenden*, oder doppelt
+Ordner der gewählten Datei, sonst im Ordner für neue Uploads. Ein eingetippter Ordner gilt für Uploads sofort, auch bevor die Liste ihn
+zeigt. Eine Datei anklicken und *Diese Datei verwenden*, oder doppelt
 klicken: Das füllt *Pfad im Bucket*. Eine einzelne hochgeladene Datei ist sofort gewählt. Im Inhalt ändert sich nichts, bevor Sie
 speichern oder veröffentlichen.
 

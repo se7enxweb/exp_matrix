@@ -28,7 +28,9 @@ Zwei Lücken kann die Erweiterung nicht schließen:
   größer ist.
 - "Nicht überschreiben" und "nur diese Version löschen" sind Bedingungen, die der Dienst beachten muss. Amazon S3 tut es. Die
   Erweiterung sieht auch selbst vorher nach; bei einem Dienst, der sie übergeht, sind also nur zwei gleichzeitige Schreibvorgänge
-  gefährdet. `./console exp:matrix:check` sagt, zu welcher Art Ihrer gehört.
+  gefährdet. Ab 1.0.1 gilt das auch für große Dateien in Teilen: Sie sieht unmittelbar vor dem Zusammensetzen noch einmal nach. 1.0.0 sah
+  nur am Anfang nach; bei einem solchen Dienst konnte daher eine Datei überschrieben werden, die während eines großen Uploads dazukam.
+  `./console exp:matrix:check` sagt, zu welcher Art Ihrer gehört; [welche Dienste funktionieren](compatibility.md) nennt die uns bekannten.
 
 ## Wege hinein
 

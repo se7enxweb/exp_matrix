@@ -10,18 +10,18 @@ or into `settings/siteaccess/<name>/expmatrix.ini.append.php` for one siteaccess
 | Key, SecretKey |  | key of the bucket |
 | Bucket |  | name of the bucket |
 | Region | us-west-2 | region of the bucket |
-| Endpoint |  | another S3 compatible service, `https://host[:port]` |
+| Endpoint |  | another S3 compatible service, `https://host[:port]`; values for each are in [Which services work](compatibility.md#settings-to-copy) |
 | PathStyle | enabled with Endpoint | `enabled`: `https://host/bucket/file`, `disabled`: `https://bucket.host/file` |
-| Timeout | 10 | seconds to wait for an answer; an upload ends after 60 seconds without progress |
+| Timeout | 10 | seconds to wait for an answer; an upload ends after 60 seconds without progress, a copy inside the bucket after 5 minutes |
 | WriteAccess | disabled | `disabled`, `prefix` or `enabled` |
-| WritePrefix |  | the folder that may be written to, at least 4 characters, with a slash at its end |
+| WritePrefix |  | the folder that may be written to, at least 4 characters, with a slash at its end. The folder below it that the edit form takes from the address of the content has plain letters only, so that new uploads go into the same folder as the earlier ones |
 | DownloadLinks | signed | `signed` or `public`, see [datatype](datatype.md) |
 | SignedLinkSeconds | 300 | how long a signed address is valid, 10 to 86400 |
 | SignedUrlFolders[] |  | folders whose files a template may sign with `expmatrix_signed_url`, each with a slash at its end; everybody who sees the page gets these files |
 | BrowserUpload | disabled | `enabled`: the edit form sends files from the browser straight to the bucket; needs a CORS rule |
 | UploadsPerHour | 60 | uploads of one user in one hour with the plain file field of the edit form; the file manager asks for the policy `expmatrix/upload` instead |
 | AllowedFileExtensions[] | see below | endings accepted for uploads; `*` accepts everything that is not refused |
-| FileSizeLimit | 1048576 | largest upload in KB (1 GB); S3 takes 5 GB at most in one request |
+| FileSizeLimit | 1048576 | largest upload in KB (1 GB); never more than 5 GB, also in parts |
 | OnePieceLimit | 0 | largest file in KB in one request, for the plain file field; larger ones go in parts in the file manager. 0: what PHP takes. Parts need at least 5184 |
 | UniqueFolder | disabled | `enabled`: a random folder in front of the name of each uploaded file, in the edit form and in the file manager |
 | UploadsAtOnce | 3 | files the browser uploads at the same time in the file manager, 1 to 6 |

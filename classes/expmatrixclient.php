@@ -53,7 +53,9 @@ final class expMatrixClient
     private $lock;
 
     /** @param array $settings the names of expmatrix.ini [MatrixSettings] => values */
-    public function __construct( #[\SensitiveParameter] array $settings )
+    public function __construct(
+        #[\SensitiveParameter]        // a line of its own: PHP 7.4 takes it for a comment
+        array $settings )
     {
         $settings += self::defaults();
         $this->key = trim( (string)$settings['Key'] );
@@ -417,6 +419,10 @@ final class expMatrixClient
         ksort( $parts );
         if ( array_keys( $parts ) !== range( 1, count( $parts ) ) || array_sum( array_column( $parts, 'size' ) ) !== $size )
             throw new expMatrixException( 'the parts are not complete' );
+        // the upload may have taken days: a service that ignores the condition below would overwrite a file that came meanwhile
+        $this->lock->assertWritable( $key );
+        if ( $this->head( $key ) !== null )
+            throw new expMatrixException( 'a file of this name exists already; it is not overwritten' );
         $xml = '';
         foreach ( $parts as $number => $part )
             $xml .= '<Part><PartNumber>' . (int)$number . '</PartNumber><ETag>' . htmlspecialchars( $part['etag'], ENT_XML1 ) . '</ETag></Part>';
@@ -534,11 +540,11 @@ final class expMatrixClient
     }
 
     /**
-     * Whether the service honours the conditions the write lock relies on: If-None-Match for an upload and a copy, If-Match
-     * for a delete. Amazon S3 does; a compatible service that ignores them would overwrite. Works with two empty files in a
+     * Whether the service honours the conditions the write lock relies on: If-None-Match for an upload, a copy and the end
+     * of an upload in parts, If-Match for a delete. Amazon S3 does; a compatible service that ignores them would overwrite. Works with two empty files in a
      * new folder of its own below WritePrefix, and deletes them again.
      *
-     * @return array put, copy, delete => honoured, ignored or the status; left => keys that are still there
+     * @return array put, copy, parts, delete => honoured, ignored or the status; left => keys that are still there
      * @throws expMatrixException, expMatrixLockedException
      */
     public function testConditions()
@@ -566,6 +572,7 @@ final class expMatrixClient
             }
             $result['put'] = $word( $send( $keys[0] ) );
             $result['copy'] = $word( $send( $keys[1], array( 'x-amz-copy-source' => '/' . $this->bucket . '/' . self::encode( $keys[0] ), 'x-amz-metadata-directive' => 'REPLACE' ) ) );
+            $result['parts'] = $this->testParts( $keys[1], $word );
             $result['delete'] = $word( $this->send( 'DELETE', $keys[0], array( 'if-match' => '"' . str_repeat( '0', 32 ) . '"' ) ) );
         }
         catch ( RuntimeException $e )
@@ -588,6 +595,35 @@ final class expMatrixClient
         if ( $problem )
             throw $problem;
         return $result;
+    }
+
+    /** Puts one part of one byte together onto a file that exists. @return string as in testConditions() */
+    private function testParts( $key, callable $word )
+    {
+        $file = tempnam( sys_get_temp_dir(), 'expmatrix' );
+        $upload = null;
+        try
+        {
+            file_put_contents( $file, 'x' );
+            list( $status, $body ) = $this->send( 'POST', $key, array( 'content-type' => 'text/plain', expMatrixLock::MARK_HEADER => $this->mark( $key ) ), array( 'uploads' => '' ) );
+            if ( $status !== 200 || !preg_match( '#<UploadId>([^<]+)</UploadId>#', $body, $m ) )
+                return 'HTTP ' . $status;
+            $upload = html_entity_decode( $m[1], ENT_XML1 );
+            $etag = $this->putPart( $key, $upload, 1, $file );
+            $answer = $this->send( 'POST', $key, array( 'content-type' => 'application/xml', 'if-none-match' => '*' ), array( 'uploadId' => $upload ), '', null,
+                                   '<CompleteMultipartUpload xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Part><PartNumber>1</PartNumber><ETag>' . htmlspecialchars( $etag, ENT_XML1 ) . '</ETag></Part></CompleteMultipartUpload>' );
+            if ( $answer[0] === 200 && strpos( $answer[1], '<Error>' ) !== false )          // refused after the 200 was on its way
+                return strpos( $answer[1], '<Code>PreconditionFailed</Code>' ) !== false ? 'honoured' : self::reason( 200, $answer[1] );
+            if ( $word( $answer ) === 'ignored' )
+                $upload = null;                                                             // it is a file now
+            return $word( $answer );
+        }
+        finally
+        {
+            unlink( $file );
+            if ( $upload !== null )
+                $this->dropParts( $key, $upload );
+        }
     }
 
     /**
@@ -680,10 +716,11 @@ final class expMatrixClient
             $options[CURLOPT_CUSTOMREQUEST] = $method;
         if ( $method === 'POST' )
             $options[CURLOPT_POSTFIELDS] = $text;
-        if ( $method === 'PUT' )                    // a large file takes its time; only a standstill ends it
+        $copy = isset( $headers['x-amz-copy-source'] );
+        if ( $method === 'PUT' && !$copy )          // a large file takes its time; only a standstill ends it
             $options += array( CURLOPT_LOW_SPEED_LIMIT => 1024, CURLOPT_LOW_SPEED_TIME => 60 );
-        else                                        // putting many parts together takes S3 up to some minutes
-            $options[CURLOPT_TIMEOUT] = $method === 'POST' ? max( 300, $this->timeout ) : $this->timeout;
+        else                                        // copying a large file and putting many parts together take S3 up to some minutes, in silence
+            $options[CURLOPT_TIMEOUT] = $method === 'POST' || $copy ? max( 300, $this->timeout ) : $this->timeout;
         $options[CURLOPT_HTTPHEADER] = $lines;
 
         $curl = curl_init();

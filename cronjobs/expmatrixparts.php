@@ -12,6 +12,11 @@ if ( !expMatrixCommandLine::is() )
     return;
 require_once dirname( __DIR__ ) . '/classes/expmatrixparts.php';
 
+if ( ( $problem = expMatrixCommandLine::notSetUp() ) !== '' )
+{
+    eZCLI::instance()->warning( $problem );
+    return;
+}
 try
 {
     eZCLI::instance()->output( 'Unfinished uploads given up: ' . expMatrixParts::cleanUp( expMatrixClient::instance() ) );

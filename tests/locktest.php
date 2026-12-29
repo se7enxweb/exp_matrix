@@ -285,7 +285,7 @@ foreach ( array( '' => 'honoured', 'noconditions' => 'ignored' ) as $how => $exp
     $t->requests();
     $result = $c->testConditions();
     $outside = array_filter( $t->requests(), function ( $r ) { return strpos( $r['uri'], '/fake-bucket/x-uploads-test/expmatrix-check-' ) !== 0; } );
-    $t->ok( "conditions of the service: $expected", $result === array( 'left' => array(), 'put' => $expected, 'copy' => $expected, 'delete' => $expected ), json_encode( $result ) );
+    $t->ok( "conditions of the service: $expected", $result === array( 'left' => array(), 'put' => $expected, 'copy' => $expected, 'parts' => $expected, 'delete' => $expected ), json_encode( $result ) );
     $t->ok( '... only in its own folder, and nothing is left', !$outside && !$c->listFiles( 'x-uploads-test/expmatrix-check-' )['files'] );
 }
 $t->behave( 'stuck' );
@@ -364,5 +364,43 @@ $t->ok( '... 0 requests', count( $t->requests() ) === 0 );
 $file = $c->endParts( $k, $id, $parts, strlen( $text ) );
 $t->ok( 'the file is what was sent, with the mark and the ETag that was worked out', $t->stored( $k ) === $text && $file['own'] && trim( $file['etag'], '"' ) === expMatrixClient::partsEtag( $parts ) );
 $t->ok( 'after the end S3 does not know the upload', $c->parts( $k, $id ) === null );
+
+// ---- a file of this name appears while the parts are on their way, and the service ignores If-None-Match
+$k = 'x-uploads-test/meanwhile.zip';
+$id = $c->beginParts( $k, 'application/zip' );
+file_put_contents( $local, 'our part' );
+$c->putPart( $k, $id, 1, $local );
+$parts = $c->parts( $k, $id );
+foreach ( array( 'heads:0' => 503, 'headdenied' => 403 ) as $how => $status )
+{
+    $t->behave( $how );
+    $t->requests();
+    $t->fails( "the look before the end is answered with $status: an error, not a free name", function () use ( $c, $k, $id, $parts ) { $c->endParts( $k, $id, $parts, 8 ); }, "HTTP $status" );
+    $t->behave( '' );
+    $t->ok( '... nothing was put together, and the parts are still there', $t->writes() === 0 && $t->stored( $k ) === null && $c->parts( $k, $id ) === $parts );
+}
+$k = 'x-uploads-test/meanwhile2.zip';
+$id = $c->beginParts( $k, 'application/zip' );
+$c->putPart( $k, $id, 1, $local );
+$parts = $c->parts( $k, $id );
+$t->seed( $k, 'somebody was faster' );
+$t->behave( 'noconditions' );
+$t->requests();
+$t->fails( 'a file stored in the middle of an upload in parts survives, also when the service ignores the condition', function () use ( $c, $k, $id, $parts ) { $c->endParts( $k, $id, $parts, 8 ); }, 'exists already' );
+$t->behave( '' );
+$t->ok( '... it is as it was, and no end was sent', $t->writes() === 0 && $t->stored( $k ) === 'somebody was faster', (string)$t->stored( $k ) );
+$c->dropParts( $k, $id );
+
+// ---- the last part of a path: basename() of PHP 7.4 loses letters at the beginning when the server has no UTF-8 locale
+require_once __DIR__ . '/../classes/expmatrixfiles.php';
+foreach ( array( '日本.pdf' => '日本.pdf', 'a/Änderung.pdf' => 'Änderung.pdf', 'a/Größe/' => 'Größe', 'a/b.txt' => 'b.txt', '' => '', '/' => '' ) as $path => $name )
+    $t->ok( "the name in \"$path\"", expMatrixFiles::baseName( $path ) === $name, expMatrixFiles::baseName( $path ) );
+$uses = array();
+foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( dirname( __DIR__ ), FilesystemIterator::SKIP_DOTS ) ) as $one )
+    if ( substr( $one, -4 ) === '.php' && strpos( $one, dirname( __DIR__ ) . '/tests/' ) !== 0 && strpos( $one, '/vendor/' ) === false )
+        foreach ( token_get_all( file_get_contents( $one ) ) as $token )
+            if ( is_array( $token ) && $token[0] === T_STRING && in_array( $token[1], array( 'basename', 'pathinfo' ), true ) )
+                $uses[] = "$one:$token[2]";
+$t->ok( 'no file of the extension uses basename() or pathinfo()', !$uses, implode( ' ', $uses ) );
 
 exit( $t->finish() );

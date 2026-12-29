@@ -22,6 +22,13 @@ hoch, oder jemand mit `expmatrix/read` trägt den Pfad ein.
 **"Der Bucket hat nicht geantwortet."** Es wurde nichts veröffentlicht, der Entwurf ist noch da. Gleich noch einmal veröffentlichen; die
 Datei muss nicht erneut hochgeladen werden.
 
+**Etwas geht nicht mit einem anderen Dienst als Amazon S3.** `./console exp:matrix:check` ausführen und den Dienst unter
+[Welche Dienste funktionieren](compatibility.md) nachsehen. Bei einer Meldung zur Signatur erwartet der Dienst eine andere `Region` oder einen
+anderen `PathStyle`.
+
+**"Exponential Matrix is not set up here."** Ein Befehl lief dort, wo kein Bucket eingetragen ist, etwa weil die Erweiterung mit den Paketen
+von Exponential kam und niemand sie verwendet. Es ist nichts kaputt. Wer sie verwenden will, folgt [INSTALL.de.md](../../INSTALL.de.md).
+
 **Die Dateiverwaltung bietet keine Änderungen an.** Sie nennt den Grund: Schreibsperre, oder die Erweiterung ezformtoken ist nicht aktiv.
 
 **Die Browser-Konsole zeigt 404 für directupload/presign.** Exponential fragt dort, ob direkte Uploads in den eigenen Speicher der

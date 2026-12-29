@@ -10,6 +10,9 @@
 {if $warning|ne( '' )}<div class="a4-notice is-warn" role="alert"><p>{$warning|wash}</p></div>{/if}
 {foreach $errors as $error}<div class="a4-notice is-bad" role="alert"><p>{$error|wash}</p></div>{/foreach}
 
+{if $message.what|eq( 'deleted' )}<div class="a4-notice is-ok" role="status"><p>{'%name is deleted.'|i18n( 'extension/exp_matrix',, hash( '%name', $message.name ) )|wash}</p></div>{/if}
+{if $message.what|eq( 'folder' )}<div class="a4-notice is-ok" role="status"><p>{'The folder %name is made.'|i18n( 'extension/exp_matrix',, hash( '%name', $message.name ) )|wash}</p></div>{/if}
+
 {include uri='design:expmatrix/crumbs.tpl' crumbs=$crumbs last=''}
 
 <form method="post" action={$here|ezurl}>
@@ -64,6 +67,7 @@
     {if $search|ne( '' )}<span class="a4-meta">{'%found found, %looked files looked at'|i18n( 'extension/exp_matrix',, hash( '%found', $list.files|count, '%looked', $list.looked ) )}</span>{/if}
 </div>
 {if or( $list.folders|count, $list.files|count )}
+<div class="a4-table-wrap">
 <table class="a4-table">
 <caption class="a4-sr-only">{'Folders and files'|i18n( 'extension/exp_matrix' )}</caption>
 <thead><tr>
@@ -76,7 +80,7 @@
 <tbody>
 {foreach $list.folders as $row}
 <tr>
-    <td><a href={concat( 'expmatrix/files/(folder)/', $row.id )|ezurl} dir="auto"><strong>{$row.name|wash}/</strong></a></td>
+    <td class="a4-expmatrix-cell"><a href={concat( 'expmatrix/files/(folder)/', $row.id )|ezurl} dir="auto"><strong>{$row.name|wash}/</strong></a></td>
     <td class="a4-num"></td>
     <td>{'Folder'|i18n( 'extension/exp_matrix' )}</td>
     <td></td>
@@ -85,7 +89,7 @@
 {/foreach}
 {foreach $list.files as $row}
 <tr>
-    <td><a href={concat( 'expmatrix/file/', $row.id )|ezurl} dir="auto">{$row.name|wash}</a></td>
+    <td class="a4-expmatrix-cell"><a href={concat( 'expmatrix/file/', $row.id )|ezurl} dir="auto">{$row.name|wash}</a></td>
     <td class="a4-num a4-nowrap">{$row.size|si( byte )}</td>
     <td>{$row.type|wash}</td>
     <td class="a4-nowrap">{$row.modified|l10n( shortdatetime )}</td>
@@ -94,6 +98,7 @@
 {/foreach}
 </tbody>
 </table>
+</div>
 {else}
 <p class="a4-empty">{if $search|ne( '' )}{'No file here has these words in its path.'|i18n( 'extension/exp_matrix' )}{else}{'This folder is empty.'|i18n( 'extension/exp_matrix' )}{/if}</p>
 {/if}

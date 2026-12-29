@@ -29,7 +29,10 @@ lifecycle rule of the bucket as well (*Delete incomplete multipart uploads*); se
 
 ## 2. The extension
 
-It needs Exponential 6.0.15 and PHP 8.0 to 8.6.
+It needs Exponential 6.0.15 and PHP 7.4 to 8.6.
+
+When the default packages of Exponential 6.0.15 brought it along, it is in `extension/exp_matrix` already and only the activation is missing:
+go on below the `composer` line. Until then it does nothing.
 
 ```bash
 composer require se7enxweb/exp_matrix
@@ -70,7 +73,7 @@ WritePrefix=uploads/
 */ ?>
 ```
 
-`FileSizeLimit` sets the largest upload in KB. Without it the limit is 1 GB, or, where the access data still come from
+`FileSizeLimit` sets the largest upload in KB; more than 5 GB is never possible. Without it the limit is 1 GB, or, where the access data still come from
 `s3.ini`, only the one of PHP (`upload_max_filesize`, `post_max_size`). Exponential has no limit of its own for files, so
 set one that suits the site, for example `FileSizeLimit=204800` for 200 MB. `OnePieceLimit` is the limit for a file
 that goes in one request, such as in the plain file field; larger files then go in parts in the file manager.
@@ -99,7 +102,7 @@ the cron part: `php runcronjobs.php expmatrix`. See [doc/rename.md](doc/rename.m
 
 1. *Setup > Exponential Matrix* lists the bucket.
 2. Upload a small file into the folder of `WritePrefix`, open it, and delete it again.
-3. With another service than Amazon S3: `./console exp:matrix:check` (see [doc/commands.md](doc/commands.md)).
+3. With another service than Amazon S3: `./console exp:matrix:check`, before anybody writes there. [Which services work](doc/compatibility.md) says what its lines mean.
 4. Upload a file in the content, publish it, and open the link as a visitor. Then try content the visitor may not read.
 
 ## Changing the key

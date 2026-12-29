@@ -1,0 +1,53 @@
+name: Pages in a browser
+
+# When a page, its script or its style changes, or started by hand. The pictures of all pages are kept with the run.
+on:
+    pull_request:
+        paths: ['design/**', 'modules/**', 'translations/**', 'tests/pagetest.*', '.github/workflows/pages.yml']
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: pages-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    pages:
+        name: Pages, light and dark, English and German
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        env:
+            COMPOSER_ROOT_VERSION: dev-main
+        steps:
+            - name: Exponential, main branch
+              uses: actions/checkout@v7
+              with: { repository: se7enxweb/exponential, path: site }
+            - name: Exponential Matrix
+              uses: actions/checkout@v7
+              with: { path: site/extension/exp_matrix }
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.6'
+                  extensions: curl, dom, iconv, intl, mbstring, simplexml, sqlite3, gd, zip
+                  coverage: none
+                  tools: composer:v2
+              env: { fail-fast: true }
+            - name: Packages of Exponential
+              working-directory: site
+              run: composer update --no-dev --prefer-dist --no-progress --no-interaction
+            - name: Browser
+              run: |
+                  python3 -m venv "$HOME/browser"
+                  "$HOME/browser/bin/pip" install --quiet playwright
+                  "$HOME/browser/bin/playwright" install --with-deps chromium
+            - name: Pages
+              working-directory: site
+              run: EXPMATRIX_PYTHON="$HOME/browser/bin/python" bash extension/exp_matrix/tests/runall.sh sqlite pagetest
+            - uses: actions/upload-artifact@v7
+              if: ${{ !cancelled() }}
+              with:
+                  name: pages
+                  path: site/var/expmatrix-tests/*/pages/*.png
+                  if-no-files-found: ignore

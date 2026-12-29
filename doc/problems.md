@@ -21,6 +21,12 @@ were public. A user with `expmatrix/read` opens the content, looks at the file, 
 **"The bucket did not answer."** Nothing was published, and the draft is still there. Publish again in a moment; the file need not be
 uploaded again.
 
+**Something does not work with another service than Amazon S3.** Run `./console exp:matrix:check` and look the service up in
+[Which services work](compatibility.md). A message about the signature: `Region` or `PathStyle` is not what the service expects.
+
+**"Exponential Matrix is not set up here."** A command was run where no bucket is named, for example because the extension came with the
+packages of Exponential and nobody uses it. Nothing is wrong. To use it, follow [INSTALL.md](../INSTALL.md).
+
 **The file manager offers no changes.** It says why: write lock, or the extension ezformtoken is not active.
 
 **The browser console shows a 404 for directupload/presign.** Exponential asks there whether direct uploads into the site's own

@@ -29,6 +29,11 @@ $options = $script->getOptions( '[parent-node:][hours:][min:]', '',
                                        'min' => '... and minutes; default expmatrix.ini MinsAgo' ),
                                 false, array( 'user' => true ) );
 $script->initialize();
+if ( ( $problem = expMatrixCommandLine::notSetUp() ) !== '' )
+{
+    $cli->error( $problem );
+    $script->shutdown( 1 );
+}
 
 $minutes = 60 * (float)$options['hours'] + (float)$options['min'];
 if ( $minutes <= 0 )

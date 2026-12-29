@@ -733,5 +733,33 @@
         <source>The file manager in this form takes files up to %size. It needs JavaScript.</source>
         <translation>Die Dateiverwaltung in diesem Formular nimmt Dateien bis %size. Sie braucht JavaScript.</translation>
     </message>
+    <message>
+        <source>This file is larger than 5 GB. The storage service copies at most 5 GB at once, so the file cannot be renamed, moved or copied here. The program that put it into the bucket can upload it again under the new name.</source>
+        <translation>Diese Datei ist größer als 5 GB. Der Speicherdienst kopiert höchstens 5 GB auf einmal, deshalb lässt sie sich hier nicht umbenennen, verschieben oder kopieren. Das Programm, das sie in den Bucket gelegt hat, kann sie unter dem neuen Namen noch einmal hochladen.</translation>
+    </message>
+    <message>
+        <source>%name is in the bucket.</source>
+        <translation>%name ist im Bucket.</translation>
+    </message>
+    <message>
+        <source>%name is deleted.</source>
+        <translation>%name ist gelöscht.</translation>
+    </message>
+    <message>
+        <source>The folder %name is made.</source>
+        <translation>Der Ordner %name ist angelegt.</translation>
+    </message>
+    <message>
+        <source>%seconds s</source>
+        <translation>%seconds s</translation>
+    </message>
+    <message>
+        <source>%minutes min %seconds s</source>
+        <translation>%minutes Min. %seconds s</translation>
+    </message>
+    <message>
+        <source>%hours h %minutes min</source>
+        <translation>%hours Std. %minutes Min.</translation>
+    </message>
 </context>
 </TS>

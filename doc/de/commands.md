@@ -19,7 +19,10 @@ Als `./console <Befehl>` im Hauptordner der Installation ausführen; `--help` er
 Cronjob: `php runcronjobs.php expmatrix`. Er betrachtet Inhalte der letzten `MinsAgo` Minuten. Der alte Name `rename_aws_s3_files`
 geht auch.
 
-`exp:matrix:check` legt zwei leere Dateien in einem neuen Ordner unterhalb von `WritePrefix` an und löscht sie wieder; es fragt vorher.
+`exp:matrix:check` versucht viermal, was der Dienst ablehnen muss: einen Upload, eine Kopie und das Ende eines Uploads in Teilen auf eine
+vorhandene Datei, und das Löschen einer anderen Version. Es legt zwei leere Dateien in einem neuen Ordner unterhalb von `WritePrefix` an und löscht sie wieder; es fragt vorher.
+Ohne Terminal, etwa bei `ssh host './console exp:matrix:check'`, in einem Cronjob oder hinter einer Pipe, kann es nicht fragen: Es sagt das,
+tut nichts und endet mit einem Fehler. `--yes` macht ohne die Frage weiter.
 In einem Bucket mit Versionierung bleiben ihre alten Versionen. Wird eine Bedingung übergangen, endet es mit einem Fehler.
 Es nennt jede Datei, die es nicht löschen konnte.
 

@@ -33,7 +33,10 @@ sie selbst an, die Erweiterung tut das nie.
 
 ## 2. Die Erweiterung
 
-Sie braucht Exponential 6.0.15 und PHP 8.0 bis 8.6.
+Sie braucht Exponential 6.0.15 und PHP 7.4 bis 8.6.
+
+Haben die Standardpakete von Exponential 6.0.15 sie mitgebracht, liegt sie schon in `extension/exp_matrix`, und nur das Aktivieren fehlt:
+unter der `composer`-Zeile weitermachen. Bis dahin tut sie nichts.
 
 ```bash
 composer require se7enxweb/exp_matrix
@@ -74,7 +77,7 @@ WritePrefix=uploads/
 */ ?>
 ```
 
-`FileSizeLimit` legt die größte Datei beim Hochladen in KB fest. Ohne diesen Wert gilt 1 GB, oder, wenn die Zugangsdaten noch
+`FileSizeLimit` legt die größte Datei beim Hochladen in KB fest; mehr als 5 GB gehen nie. Ohne diesen Wert gilt 1 GB, oder, wenn die Zugangsdaten noch
 aus `s3.ini` kommen, nur die Grenze von PHP (`upload_max_filesize`, `post_max_size`). Exponential hat keine eigene Grenze
 für Dateien. Deshalb einen Wert setzen, der zur Website passt, zum Beispiel `FileSizeLimit=204800` für 200 MB.
 `OnePieceLimit` begrenzt eine Datei, die in einer einzigen Anfrage kommt, etwa im einfachen Dateifeld; größere gehen dann in der
@@ -104,7 +107,7 @@ oder der Cronjob: `php runcronjobs.php expmatrix`. Siehe [doc/de/rename.md](doc/
 
 1. *Setup > Exponential Matrix* listet den Bucket auf.
 2. Eine kleine Datei in den Ordner aus `WritePrefix` hochladen, öffnen und wieder löschen.
-3. Bei einem anderen Dienst als Amazon S3: `./console exp:matrix:check` (siehe [doc/de/commands.md](doc/de/commands.md)).
+3. Bei einem anderen Dienst als Amazon S3: `./console exp:matrix:check`, bevor dort jemand schreibt. [Welche Dienste funktionieren](doc/de/compatibility.md) erklärt die Zeilen.
 4. Eine Datei im Inhalt hochladen, veröffentlichen und den Link als Besucher öffnen. Danach mit einem Inhalt probieren, den
    der Besucher nicht lesen darf.
 

@@ -30,6 +30,11 @@ $options = $script->getOptions( '[subdirectory:][file:][nodeid:][removetempfile]
                                        'removetempfile' => 'Delete the local file after a successful upload' ),
                                 false, array( 'user' => true ) );
 $script->initialize();
+if ( ( $problem = expMatrixCommandLine::notSetUp() ) !== '' )
+{
+    $cli->error( $problem );
+    $script->shutdown( 1 );
+}
 
 $failed = true;
 if ( !$options['file'] )
@@ -37,7 +42,7 @@ if ( !$options['file'] )
 elseif ( $options['nodeid'] && !is_numeric( $options['nodeid'] ) )
     $cli->error( '--nodeid is a number' );
 else
-    $error = expMatrixUpload::upload( $options['file'], $options['subdirectory'] . basename( $options['file'] ), $options['nodeid'] ? $options['nodeid'] : false, (bool)$options['removetempfile'] );
+    $error = expMatrixUpload::upload( $options['file'], $options['subdirectory'] . expMatrixFiles::baseName( $options['file'] ), $options['nodeid'] ? $options['nodeid'] : false, (bool)$options['removetempfile'] );
 if ( isset( $error ) )
 {
     $failed = $error !== '';

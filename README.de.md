@@ -12,17 +12,17 @@ Große Dateien liegen in einem Bucket, die Inhalte enthalten ihre Pfade, und die
   Umbenennen, Löschen. Sie zeigt, welche Inhalte eine Datei verwenden.
 - **Schreibsperre**: Es wird nichts geschrieben, bis Sie es erlauben, und dann nur unterhalb des genannten Ordners. Eine
   vorhandene Datei wird nicht überschrieben, und löschen lassen sich nur Dateien, die diese Erweiterung abgelegt hat.
-- **Große Dateien gehen in Teilen**, viele auf einmal, mit Warteschlange, Fortschrittsbalken und neuen Versuchen nach einer
+- **Große Dateien gehen in Teilen**, bis 5 GB je Datei, viele auf einmal, mit Warteschlange, Fortschrittsbalken und neuen Versuchen nach einer
   unterbrochenen Verbindung.
 - **Umbenennen** durch Ändern des Pfads im Inhalt, mit Workflow-Ereignis oder Cronjob.
 - Kein Schlüssel des Buckets steht je in einer Seite.
 
 ## Voraussetzungen
 
-Exponential 6.0.15, PHP 8.0 bis 8.6 mit curl, json, mbstring und SimpleXML, für die Dateiverwaltung die Erweiterung
-ezformtoken. Ein Bucket bei Amazon S3. Andere Dienste mit S3-Protokoll lassen sich als `Endpoint` eintragen; sie sollten
-funktionieren, sind aber nicht getestet. `./console exp:matrix:check` sagt, ob Ihrer die Bedingungen beachtet, auf die sich die
-Schreibsperre verlässt.
+Exponential 6.0.15, PHP 7.4 bis 8.6 mit curl, json, mbstring und SimpleXML, für die Dateiverwaltung die Erweiterung
+ezformtoken. Ein Bucket bei Amazon S3 oder ein anderer Dienst mit S3-Protokoll, eingetragen als `Endpoint`: SeaweedFS, RustFS und
+Versity S3 Gateway haben alle unsere Tests bestanden; andere gehen mit Einschränkungen, manche gar nicht.
+[Welche Dienste funktionieren](doc/de/compatibility.md) sagt es für jeden, `./console exp:matrix:check` für Ihren.
 
 ## Installation
 
@@ -47,6 +47,7 @@ Das Paket steht auf [Packagist](https://packagist.org/packages/se7enxweb/exp_mat
 |---|---|
 | [INSTALL.de.md](INSTALL.de.md) | Schritt für Schritt, Rechte des Schlüssels, Entfernen |
 | [doc/de/settings.md](doc/de/settings.md) | alle Einstellungen |
+| [doc/de/compatibility.md](doc/de/compatibility.md) | welche Dienste funktionieren, und was man für jeden einträgt |
 | [doc/de/security.md](doc/de/security.md) | Schreibsperre, wer was darf, und der Test dazu |
 | [doc/de/file-manager.md](doc/de/file-manager.md) | die Seite in der Administration |
 | [doc/de/datatype.md](doc/de/datatype.md) | Datentyp, Templates, Links |

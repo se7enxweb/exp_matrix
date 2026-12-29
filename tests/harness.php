@@ -16,7 +16,9 @@ class expMatrixTestHarness
         $port = (int)substr( strrchr( stream_socket_get_name( $probe, false ), ':' ), 1 );
         fclose( $probe );
         $this->endpoint = "http://127.0.0.1:$port";
-        $this->server = proc_open( array( PHP_BINARY, '-n', '-S', "127.0.0.1:$port", __DIR__ . '/fakes3.php' ),
+        // -n leaves out php.ini, and with it JSON where that is a module of its own (packages of PHP 7.4)
+        exec( escapeshellarg( PHP_BINARY ) . ' -n -r "exit( function_exists( \'json_encode\' ) ? 0 : 1 );"', $none, $noJson );
+        $this->server = proc_open( array_merge( array( PHP_BINARY, '-n' ), $noJson ? array( '-d', 'extension=json' ) : array(), array( '-S', "127.0.0.1:$port", __DIR__ . '/fakes3.php' ) ),
             array( array( 'file', '/dev/null', 'r' ), array( 'file', "$this->dir/server.out", 'a' ), array( 'file', "$this->dir/server.out", 'a' ) ),
             $pipes, $this->dir, array( 'EXPMATRIX_FAKE_DIR' => $this->dir ) );
         for ( $i = 0; $i < 100 && !$this->up( $port ); $i++ )

@@ -69,12 +69,12 @@
         time: function (seconds) {
             seconds = Math.max(1, Math.round(seconds));
             if (seconds < 60) {
-                return seconds + ' s';
+                return this.text('timeseconds', {seconds: seconds});
             }
             if (seconds < 3600) {
-                return Math.floor(seconds / 60) + ' min ' + (seconds % 60) + ' s';
+                return this.text('timeminutes', {minutes: Math.floor(seconds / 60), seconds: seconds % 60});
             }
-            return Math.floor(seconds / 3600) + ' h ' + Math.floor(seconds % 3600 / 60) + ' min';
+            return this.text('timehours', {hours: Math.floor(seconds / 3600), minutes: Math.floor(seconds % 3600 / 60)});
         },
 
         in: function () {

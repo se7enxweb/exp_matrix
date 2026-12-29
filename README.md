@@ -12,15 +12,16 @@ Large files live in a bucket, your content holds their paths, and the site decid
   shows which content uses a file.
 - **Write lock**: nothing is written until you allow it, and then only below the folder you name. A file that exists is
   not overwritten, and only files this extension put there can be deleted.
-- **Large files go in parts**, many at once, with a queue, a progress bar and new tries after a lost connection.
+- **Large files go in parts**, up to 5 GB each, many at once, with a queue, a progress bar and new tries after a lost connection.
 - **Rename** by changing the path in the content, with a workflow event or a cron part.
 - No key of the bucket is ever in a page.
 
 ## Requirements
 
-Exponential 6.0.15, PHP 8.0 to 8.6 with curl, json, mbstring and SimpleXML, and the extension ezformtoken for the file
-manager. A bucket at Amazon S3. Other services that speak the S3 protocol can be set as `Endpoint`; they should work but
-have not been tested. `./console exp:matrix:check` tells you whether yours honours the conditions the write lock relies on.
+Exponential 6.0.15, PHP 7.4 to 8.6 with curl, json, mbstring and SimpleXML, and the extension ezformtoken for the file
+manager. A bucket at Amazon S3, or another service that speaks the S3 protocol, set as `Endpoint`: SeaweedFS, RustFS and Versity S3
+Gateway passed all our tests; others work with limits, and some not at all. [Which services work](doc/compatibility.md) says
+it for each, and `./console exp:matrix:check` for yours.
 
 ## Install
 
@@ -45,6 +46,7 @@ The package is on [Packagist](https://packagist.org/packages/se7enxweb/exp_matri
 |---|---|
 | [INSTALL.md](INSTALL.md) | step by step, rights of the key, removal |
 | [doc/settings.md](doc/settings.md) | every setting |
+| [doc/compatibility.md](doc/compatibility.md) | which services work, and what to enter for each |
 | [doc/security.md](doc/security.md) | write lock, who may do what, and the test that proves it |
 | [doc/file-manager.md](doc/file-manager.md) | the page in the administration |
 | [doc/datatype.md](doc/datatype.md) | datatype, templates, links |

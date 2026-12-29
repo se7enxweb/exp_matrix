@@ -15,7 +15,7 @@ set -u
 kind=${1:-}
 [ $# -gt 0 ] && shift
 tests=("$@")
-[ ${#tests[@]} -gt 0 ] || tests=(locktest pathtest sqltest migratetest accesstest paneltest filetest partstest)
+[ ${#tests[@]} -gt 0 ] || tests=(locktest pathtest sqltest migratetest accesstest paneltest filetest partstest inactivetest)
 php=${EXPMATRIX_PHP:-php}
 port=${EXPMATRIX_PORT:-18791}
 fakeport=$((port + 1))
@@ -37,7 +37,9 @@ if [ ! -e extension/matrixprobe ]; then cp -R $here/matrixprobe extension/matrix
 "$php" bin/php/ezpgenerateautoloads.php -e > "$work/autoloads.log" 2>&1 || { cat "$work/autoloads.log"; exit 2; }
 "$php" bin/php/ezcache.php --clear-all --allow-root-user > "$work/cache.log" 2>&1 || { cat "$work/cache.log"; exit 2; }
 
-EXPMATRIX_FAKE_DIR=$work/fake PHP_CLI_SERVER_WORKERS=1 "$php" -n -S "127.0.0.1:$fakeport" $here/fakes3.php > "$work/fake.log" 2>&1 < /dev/null &
+# -n leaves out php.ini, and with it JSON where that is a module of its own (packages of PHP 7.4)
+json=(); "$php" -n -r 'exit( function_exists( "json_encode" ) ? 0 : 1 );' || json=(-d extension=json)
+EXPMATRIX_FAKE_DIR=$work/fake PHP_CLI_SERVER_WORKERS=1 "$php" -n ${json[@]+"${json[@]}"} -S "127.0.0.1:$fakeport" $here/fakes3.php > "$work/fake.log" 2>&1 < /dev/null &
 fake=$!
 # the web server of PHP does not end its workers with itself, so it gets a process group of its own
 PHP_CLI_SERVER_WORKERS=4 setsid "$php" "${set_[@]}" -d display_errors=0 -d log_errors=1 -S "127.0.0.1:$port" -t "$PWD" $here/router.php > "$work/web.log" 2>&1 < /dev/null &
@@ -70,7 +72,7 @@ done
 # what PHP calls deprecated in a web request goes to a log of Exponential
 old=$(find var -name 'deprecated.log*' -newer "$work/autoloads.log" -exec grep -ah 'extension/exp_matrix/' {} + | sort -u)
 if [ -n "$old" ]; then failed=1; echo "FAIL $kind PHP calls this deprecated:"; echo "$old" | head -20; else echo "PASS $kind nothing in the extension is deprecated in $("$php" -r 'echo PHP_VERSION;')"; fi
-broken=$(grep -aE 'PHP (Fatal|Parse|Deprecated)' "$work/web.log" | sort -u)
+broken=$(grep -aE 'PHP (Fatal|Parse)|PHP Deprecated.*extension/exp_matrix/' "$work/web.log" | sort -u)
 if [ -n "$broken" ]; then failed=1; echo "FAIL $kind in the web server:"; echo "$broken" | head -20; fi
 echo "The logs are in ${work#"$PWD"/}"
 exit $failed

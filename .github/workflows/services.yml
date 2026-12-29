@@ -1,0 +1,44 @@
+name: S3 compatible services
+
+# Started by hand, or when the client or this test changes. The client of the extension against real services on the machine of the job, one
+# after the other, with an empty bucket and keys made for the run. The results are the rows "Tested" of doc/compatibility.md.
+on:
+    pull_request:
+        paths: ['classes/expmatrixclient.php', 'classes/expmatrixlock.php', 'tests/services.sh', 'tests/servicetest.php', '.github/workflows/services.yml']
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: services-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    services:
+        name: SeaweedFS, Garage, RustFS, Versity, CloudServer, MinIO (PHP 8.6)
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@v7
+            - uses: shivammathur/setup-php@v2
+              with: { php-version: '8.6', extensions: 'curl, json, mbstring, simplexml', coverage: none }
+              env: { fail-fast: true }
+            - name: Servers in containers
+              run: bash tests/services.sh seaweedfs garage rustfs versitygw cloudserver
+            - uses: actions/setup-go@v7
+              if: ${{ !cancelled() }}
+              with: { go-version: '1.24', cache: false }
+            - uses: actions/cache@v6
+              if: ${{ !cancelled() }}
+              id: minio
+              with:
+                  path: ~/go/bin/minio
+                  key: minio-9e49d5e7a648
+            # MinIO is no longer maintained and publishes no programs; Go checks the source against its checksum database
+            - name: MinIO, built from its last release
+              if: ${{ !cancelled() && steps.minio.outputs.cache-hit != 'true' }}
+              run: CGO_ENABLED=0 go install github.com/minio/minio@9e49d5e7a648f00e26f2246f4dc28e6b07f8c84a
+            - name: MinIO
+              if: ${{ !cancelled() }}
+              run: EXPMATRIX_MINIO=~/go/bin/minio bash tests/services.sh minio

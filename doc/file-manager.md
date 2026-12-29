@@ -10,7 +10,9 @@
 - **Access** says whether everybody can get the file without a link from the site.
   Files with a `.` or `..` part in their path are listed as not known and cannot be opened.
 - **A file's page** shows size, type, date, a preview of pictures, and the content that uses it, also in older versions.
-- **Upload and new folder**: letters, digits, dot, dash and underscore stay in the name, everything else becomes an underscore.
+- **Upload and new folder**: letters and digits of every script, dot, dash and underscore stay in the name; spaces and other
+  signs become an underscore. `Größe 1.pdf` becomes `Größe_1.pdf`. A long name is cut to 120 letters (200 bytes) and keeps its
+  ending. macOS writes an umlaut as two characters; with the PHP extension intl it is stored like everywhere else, as one.
   Uploads go through PHP, so its limits count (`upload_max_filesize`, `post_max_size`).
 - **Many files**: choose or drop any number of files, or a folder; the files of folders inside it come along and all go into the
   folder shown. A few go at the same time (`UploadsAtOnce`), the others wait. Pause, continue, cancel or try again one file or all.
@@ -27,6 +29,8 @@
 - **Rename**: the file is copied, the copy checked, and the content that uses it changed if you want that and may edit all of it.
   The old file is deleted only when nothing uses it any more and this extension put it there.
   Rights (ACL) of the old file are not copied.
+  S3 copies 5 GB at most at once, and uploads here end there too. A larger file, put into the bucket by another program, can be
+  shown and downloaded, but not renamed, moved or copied.
 - **Delete**: only files this extension put there. There is no undo, except versioning of the bucket.
 
 ## In the edit form
@@ -34,7 +38,8 @@
 ![The file manager in the edit form: folders and files on the left, the selected file and the uploads on the right](images/file-manager-edit-form.png)
 
 A user with `expmatrix/read` has the file manager in the edit form of the datatype too, open above the path. It starts in the folder
-of the chosen file, else in the folder for new uploads. Click a file and then *Use this file*, or double click it: that fills
+of the chosen file, else in the folder for new uploads. A folder you type counts at once for uploads, also before the list shows
+it. Click a file and then *Use this file*, or double click it: that fills
 *Path in the bucket*. A single file that is uploaded is chosen at once. Nothing changes in the content before you save or publish.
 
 Each row has a menu (three dots, or the right mouse button): open, use, download, copy the path, copy the link, rename, copy,

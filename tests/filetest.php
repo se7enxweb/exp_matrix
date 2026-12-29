@@ -48,10 +48,13 @@ $file = $options['fake'] . '/own.txt';
 file_put_contents( $file, 'hello' );
 /** A file with the mark of this extension */
 $own = function ( $name ) use ( $run, $file ) { $key = "uploads/$run/$name"; expMatrixClient::instance()->put( $file, $key, 'text/plain' ); return $key; };
-$command = function ( $name, array $arguments = array(), $input = '' ) {
-    $process = proc_open( array_merge( array( PHP_BINARY, dirname( __DIR__ ) . "/bin/php/$name.php", '--allow-root-user' ), $arguments ), array( array( 'pipe', 'r' ), array( 'pipe', 'w' ), array( 'redirect', 1 ) ), $pipes );
+// With $terminal the command runs at one (script of util-linux); the pipe stays open until the command has ended
+$command = function ( $name, array $arguments = array(), $input = '', $terminal = false ) {
+    $line = array_merge( array( PHP_BINARY, dirname( __DIR__ ) . "/bin/php/$name.php", '--allow-root-user' ), $arguments );
+    if ( $terminal )
+        $line = array( 'script', '-qec', implode( ' ', array_map( 'escapeshellarg', $line ) ), '/dev/null' );
+    $process = proc_open( array_merge( array( 'timeout', '60' ), $line ), array( array( 'pipe', 'r' ), array( 'pipe', 'w' ), array( 'redirect', 1 ) ), $pipes );
     fwrite( $pipes[0], $input );
-    fclose( $pipes[0] );
     $output = stream_get_contents( $pipes[1] );
     return array( proc_close( $process ), $output );
 };
@@ -286,9 +289,10 @@ $part( 'names', function () use ( $run, $own, $make, $edit, $browsers, $editor, 
     $ok( 'the command rename-file neither', $code !== 0 && !$inBucket( "uploads/$run/note2.html" ), $output );
     expMatrixClient::$testSettings = array( 'AllowedFileExtensions' => array( '*' ) );
     foreach ( array( 'evil.html_', 'evil.html.', 'evil.php__', 'evil.svg-', 'a.php_.jpg', 'evil.html ', "evil.html\u{e9}" ) as $name )
-        $ok( 'the name ' . json_encode( $name ) . ' is refused, or stays harmless', !expMatrixFiles::nameAllowed( $name ) || !preg_match( '/\.(html|php|svg)(\.|\z)/', basename( expMatrixFiles::newKey( '', $name ) ) ), basename( expMatrixFiles::newKey( '', $name ) ) );
+        $ok( 'the name ' . json_encode( $name ) . ' is refused, or stays harmless', !expMatrixFiles::nameAllowed( $name ) || !preg_match( '/\.(html|php|svg)(\.|\z)/', expMatrixFiles::baseName( expMatrixFiles::newKey( '', $name ) ) ), expMatrixFiles::baseName( expMatrixFiles::newKey( '', $name ) ) );
     expMatrixClient::$testSettings = array( 'AllowedFileExtensions' => array( 'pdf' ) );
-    $ok( 'a name in other letters keeps its ending and is accepted', expMatrixFiles::nameAllowed( "\u{65e5}\u{672c}.pdf" ) && basename( expMatrixFiles::newKey( '', "\u{65e5}\u{672c}.pdf" ) ) === 'file.pdf', basename( expMatrixFiles::newKey( '', "\u{65e5}\u{672c}.pdf" ) ) );
+    $ok( 'a name in other letters keeps its ending and is accepted', expMatrixFiles::nameAllowed( "\u{65e5}\u{672c}.pdf" ) && expMatrixFiles::baseName( expMatrixFiles::newKey( '', "\u{65e5}\u{672c}.pdf" ) ) === "\u{65e5}\u{672c}.pdf", expMatrixFiles::baseName( expMatrixFiles::newKey( '', "\u{65e5}\u{672c}.pdf" ) ) );
+    $ok( 'a name without any letter keeps its ending and is accepted', expMatrixFiles::baseName( expMatrixFiles::newKey( '', "\u{1f600}.pdf" ) ) === 'file.pdf', expMatrixFiles::baseName( expMatrixFiles::newKey( '', "\u{1f600}.pdf" ) ) );
     expMatrixClient::$testSettings = null;
 } );
 
@@ -445,7 +449,7 @@ $part( 'the bucket does not answer', function () use ( $options, $run, $make, $d
 } );
 
 $part( 'ezjscore/call', function () use ( $plain, $member, $editor, $ok ) {
-    $access = basename( $plain );
+    $access = expMatrixFiles::baseName( $plain );
     $folder = "settings/siteaccess/$access";
     if ( !is_dir( $folder ) || is_file( "$folder/ezjscore.ini.append.php" ) )
         return $ok( "ezjscore/call: $folder is there, without ezjscore.ini", false );
@@ -513,8 +517,17 @@ $part( 'names of uploads', function () use ( $options, $ok, $run, $seed, $inBuck
     $ok( 'taken once: -1', $put( 'Report 2026.pdf', 'second' ) === 'Report_2026-1.pdf' );
     $ok( 'taken twice: -2', $put( 'Report 2026.pdf', 'number three' ) === 'Report_2026-2.pdf' );
     $ok( '... all three have their own content', $read( 'Report_2026.pdf' ) === 'one' && $read( 'Report_2026-1.pdf' ) === 'second' && $read( 'Report_2026-2.pdf' ) === 'number three' );
-    $names = array( $put( "M\u{fc}ller.pdf" ), $put( "M\u{f6}ller.pdf" ), $put( "\u{c4}\u{d6}\u{dc}.pdf" ), $put( "\u{df}.pdf" ) );
-    $ok( 'umlauts: two names that become the same both stay', $names === array( 'M_ller.pdf', 'M_ller-1.pdf', 'file.pdf', 'file-1.pdf' ), implode( ', ', $names ) );
+    $names = array( $put( "M\u{fc}ller.pdf" ), $put( "M\u{f6}ller.pdf" ), $put( "\u{c4}\u{d6}\u{dc}.pdf" ), $put( "\u{df}.pdf" ), $put( "M\u{fc}ller.pdf" ) );
+    $ok( 'umlauts stay in the name, and a second file of it gets a number', $names === array( "M\u{fc}ller.pdf", "M\u{f6}ller.pdf", "\u{c4}\u{d6}\u{dc}.pdf", "\u{df}.pdf", "M\u{fc}ller-1.pdf" ), implode( ', ', $names ) );
+    $names = array( $put( "a\u{202e}fdp.pdf" ), $put( "\u{1f389}.pdf" ), $put( "\xff\xfe.pdf" ) );
+    $ok( 'signs that turn the text around, pictures and broken letters do not', $names === array( 'a_fdp.pdf', 'file.pdf', 'file-1.pdf' ), implode( ', ', $names ) );
+    if ( class_exists( 'Normalizer' ) )
+        $ok( 'an umlaut of two characters (macOS) is stored as one', $put( "Gro\u{308}sse.pdf" ) === "Gr\u{f6}sse.pdf" );
+    foreach ( array( "\u{fc}", "\u{6f22}" ) as $letter )
+    {
+        $long = $put( str_repeat( $letter, 300 ) . '.pdf' );
+        $ok( 'a long name is cut between two letters and keeps its ending', preg_match( '//u', $long ) && strlen( $long ) <= 200 && mb_strlen( $long, 'UTF-8' ) <= 120 && preg_match( "/^$letter+\.pdf\z/u", $long ), $long );
+    }
     $ok( 'a name without an ending', array( $put( 'README' ), $put( 'README' ) ) === array( 'README', 'README-1' ) );
     $seed( "uploads/news/$run/foreign.pdf", 'foreign' );
     $ok( 'a file of others is not overwritten', $put( 'foreign.pdf' ) === 'foreign-1.pdf' && $read( 'foreign.pdf' ) === 'foreign' );
@@ -549,7 +562,8 @@ $part( 'names of uploads', function () use ( $options, $ok, $run, $seed, $inBuck
     // OnePieceLimit of 100 KB: no parts are possible, so a large file gets an answer that ends it
     expMatrixClient::$testSettings = array( 'UniqueFolder' => 'disabled', 'OnePieceLimit' => 100, 'FileSizeLimit' => 1048576 ) + expMatrixClient::$testSettings;
     $large = new class( $options['fake'] . '/toolarge.txt' ) {
-        public function __construct( private $path ) { file_put_contents( $path, str_repeat( 'x', 102401 ) ); }
+        private $path;
+        public function __construct( $path ) { $this->path = $path; file_put_contents( $path, str_repeat( 'x', 102401 ) ); }
         public function attribute( $name ) { return array( 'filename' => $this->path, 'original_filename' => 'toolarge.txt', 'filesize' => filesize( $this->path ) )[$name]; }
     };
     $said = array();
@@ -585,17 +599,20 @@ $part( 'a new version with a file of the same name', function () use ( $options,
             "ContentObjectAttribute_expmatrix_file_$id" => new CURLFile( $path, 'text/plain', "minutes$run.txt" ), 'PublishButton' => '1' ) );
         $keys[] = (string)$row( $o )['data_text'];
     }
-    $ok( 'the second version gets the next name, the file of the first stays', basename( $keys[0] ) === "minutes$run.txt" && $keys[1] === substr( $keys[0], 0, -4 ) . '-1.txt' && $inBucket( $keys[0] ) && $inBucket( $keys[1] ), implode( ', ', $keys ) );
+    $ok( 'the second version gets the next name, the file of the first stays', expMatrixFiles::baseName( $keys[0] ) === "minutes$run.txt" && $keys[1] === substr( $keys[0], 0, -4 ) . '-1.txt' && $inBucket( $keys[0] ) && $inBucket( $keys[1] ), implode( ', ', $keys ) );
 } );
 
 $part( 'exp:matrix:check', function () use ( $options, $ok, $command, $writes ) {
     $before = $writes();
-    list( $code, $output ) = $command( 'check', array(), "no\n" );
-    $ok( 'exp:matrix:check: says what it does and asks; "no" sends nothing', $code !== 0 && $writes() === $before && strpos( $output, 'two empty files' ) !== false && strpos( $output, 'Nothing was done' ) !== false, $output );
-    list( $code, $output ) = $command( 'check' );
-    $ok( '... no answer sends nothing', $code !== 0 && $writes() === $before );
+    list( $code, $output ) = $command( 'check', array(), "no\n", true );
+    $ok( 'exp:matrix:check: says what it does and asks; "no" sends nothing', $code === 1 && $writes() === $before && strpos( $output, 'two empty files' ) !== false && strpos( $output, 'Go on?' ) !== false && strpos( $output, 'Nothing was done' ) !== false, $output );
+    foreach ( array( 'nothing' => '', '"yes"' => "yes\n" ) as $what => $input )
+    {
+        list( $code, $output ) = $command( 'check', array(), $input );
+        $ok( "... without a terminal, $what in the pipe: it does not wait, names --yes and sends nothing", $code === 1 && $writes() === $before && strpos( $output, 'Go on?' ) === false && strpos( $output, '--yes' ) !== false, "$code $output" );
+    }
     list( $code, $output ) = $command( 'check', array( '--yes' ) );
-    $ok( '... a service that honours the conditions', $code === 0 && substr_count( $output, 'refused by the service' ) === 3, $output );
+    $ok( '... a service that honours the conditions', $code === 0 && substr_count( $output, 'refused by the service' ) === 4, $output );
     $list = eZSys::cacheDirectory() . '/override/override_' . md5( 'old' ) . '.php';
     eZDir::mkdir( dirname( $list ), false, true );
     file_put_contents( $list, "<?php // a list made before the activation\n" );
@@ -605,9 +622,9 @@ $part( 'exp:matrix:check', function () use ( $options, $ok, $command, $writes ) 
     list( $code, $output ) = $command( 'check', array(), "no\n" );
     $ok( '... and only then', strpos( $output, 'know the extension' ) !== false && strpos( $output, 'list(s)' ) === false, $output );
     file_put_contents( $options['fake'] . '/behave', 'noconditions' );
-    list( $code, $output ) = $command( 'check', array(), "yes\n" );
+    list( $code, $output ) = $command( 'check', array(), "yes\n", true );
     file_put_contents( $options['fake'] . '/behave', '' );
-    $ok( '... a service that ignores them: said, and the command fails', $code === 1 && substr_count( $output, 'NOT refused' ) === 3, $output );
+    $ok( '... a service that ignores them: said, and the command fails', $code === 1 && substr_count( $output, 'NOT refused' ) === 4, $output );
     file_put_contents( $options['fake'] . '/behave', 'stuck' );
     list( $code, $output ) = $command( 'check', array( '--yes' ) );
     file_put_contents( $options['fake'] . '/behave', '' );
@@ -633,5 +650,118 @@ $part( 'names with a dot part', function () use ( $run, $seed, $browsers, $ok, $
             $ok( "$page of " . substr( $key, 15 ) . ': an answer, no broken page', in_array( $a['status'], array( 200, 302, 404 ), true ) && !$signed( $a ) && strpos( $a['body'], 'Fatal' ) === false && strpos( $a['body'], 'Uncaught' ) === false && strlen( $a['body'] ) > 500, $a['status'] . ' ' . strlen( $a['body'] ) );
         }
 } );
+
+$part( 'names in every script', function () use ( $run, $options, $ok, $make, $browsers, $path, $signed, $usageOf ) {
+    $new = $options['fake'] . '/letters.txt';
+    foreach ( array( "Gr\u{f6}\u{df}e.pdf", "\u{41e}\u{442}\u{447}\u{451}\u{442} 2026.pdf", "\u{65e5}\u{672c}\u{5831}\u{544a}.pdf", "\u{62a}\u{642}\u{631}\u{64a}\u{631}.pdf", "\u{939}\u{93f}\u{928}\u{94d}\u{926}\u{940}.pdf" ) as $given )
+    {
+        $name = str_replace( ' ', '_', $given );
+        file_put_contents( $new, "text of $name" );
+        $browsers['administrator']->ask( '' );
+        $a = $browsers['administrator']->ask( 'expmatrix/files/(folder)/' . $usageOf( "uploads/$run/" ), array( 'UploadButton' => '1', 'UploadFile' => new CURLFile( $new, 'application/pdf', $given ) ) );
+        $key = "uploads/$run/$name";
+        $ok( "$name: uploaded in the file manager, under this name", $a['status'] === 302 && strpos( $a['location'], $usageOf( $key ) ) !== false && expMatrixClient::instance()->head( $key ) !== null, $a['status'] . ' ' . $a['location'] );
+        $page = $browsers['administrator']->ask( 'expmatrix/file/' . $usageOf( $key ) )['body'];
+        $ok( '... the page says it is there, once', strpos( $page, "$name is in the bucket." ) !== false && strpos( $browsers['administrator']->ask( 'expmatrix/file/' . $usageOf( $key ) )['body'], 'is in the bucket.' ) === false );
+        $object = $make( 'Letters', $key, 1 );
+        $map = $object->dataMap();
+        $ok( '... the content holds this path, and is found by it', $map['file']->attribute( 'data_text' ) === $key && expMatrixRename::references( $key ) === 1, $map['file']->attribute( 'data_text' ) );
+        $a = $browsers['member']->ask( $path( $object ) );
+        parse_str( (string)parse_url( $a['location'], PHP_URL_QUERY ), $query );
+        $ok( '... a reader gets a signed address of it', $signed( $a ) && rawurldecode( (string)parse_url( $a['location'], PHP_URL_PATH ) ) === "/fake-bucket/$key", $a['location'] );
+        $ok( '... with this name for the download', strpos( $query['response-content-disposition'], "filename*=UTF-8''" . rawurlencode( $name ) ) !== false, $query['response-content-disposition'] );
+        $ok( '... and the file', @file_get_contents( $a['location'] ) === "text of $name" );
+        $browsers['administrator']->ask( 'expmatrix/file/' . $usageOf( $key ), array( 'RenameButton' => '1', 'NewName' => "uploads/$run/new-$name", 'Repoint' => '1' ) );
+        $map = eZContentObject::fetch( $object->attribute( 'id' ) )->dataMap();
+        $rows = expMatrixRename::usage( "uploads/$run/new-$name" );
+        $ok( '... renamed, and the content follows', count( (array)$rows ) === 1 && expMatrixClient::instance()->head( $key ) === null && expMatrixClient::instance()->head( "uploads/$run/new-$name" ) !== null );
+    }
+} );
+
+// macOS sends an umlaut as a letter and a sign behind it. New names are stored with one character; a file that is in the bucket already keeps its name
+$part( 'names as macOS writes them', function () use ( $run, $options, $ok, $seed, $make, $browsers, $path, $signed, $usageOf, $inBucket ) {
+    $boss = $browsers['administrator'];
+    $file = $options['fake'] . '/mac.txt';
+    file_put_contents( $file, 'from a Mac' );
+    // what a reader gets for a path in content: the address leads to this very key, the download has this name, and the file comes
+    $reads = function ( $what, $key, $text ) use ( $ok, $make, $browsers, $path, $signed ) {
+        $object = $make( 'Mac', $key, 1 );
+        $a = $browsers['member']->ask( $path( $object ) );
+        parse_str( (string)parse_url( $a['location'], PHP_URL_QUERY ), $query );
+        $disposition = isset( $query['response-content-disposition'] ) ? $query['response-content-disposition'] : '';
+        $ok( "$what: found by its path in content", $object->dataMap()['file']->attribute( 'data_text' ) === $key && expMatrixRename::references( $key ) === 1 );
+        $ok( "$what: a reader gets it, with its name", $signed( $a ) && rawurldecode( (string)parse_url( $a['location'], PHP_URL_PATH ) ) === "/fake-bucket/$key"
+             && strpos( $disposition, "filename*=UTF-8''" . rawurlencode( expMatrixFiles::baseName( $key ) ) ) !== false && @file_get_contents( $a['location'] ) === $text, $a['location'] );
+        return $object;
+    };
+    $two = "Gro\u{308}\u{df}e.pdf";
+    if ( class_exists( 'Normalizer' ) )
+    {
+        $boss->ask( '' );
+        $boss->ask( 'expmatrix/files/(folder)/' . $usageOf( "uploads/$run/mac/" ), array( 'UploadButton' => '1', 'UploadFile' => new CURLFile( $file, 'application/pdf', $two ) ) );
+        $key = "uploads/$run/mac/Gr\u{f6}\u{df}e.pdf";
+        $ok( 'uploaded from a Mac: stored with one character for the umlaut', $inBucket( $key ) && !$inBucket( "uploads/$run/mac/$two" ) );
+        $object = $reads( 'uploaded from a Mac', $key, 'from a Mac' );
+        $new = "uploads/$run/mac/\u{c4}nderung.pdf";
+        $boss->ask( 'expmatrix/file/' . $usageOf( $key ), array( 'RenameButton' => '1', 'NewName' => $new, 'Repoint' => '1' ) );
+        eZContentObject::clearCache();
+        $a = $browsers['member']->ask( $path( eZContentObject::fetch( $object->attribute( 'id' ) ) ) );
+        $ok( '... renamed: the content follows, and the download has the new name', $inBucket( $new ) && !$inBucket( $key ) && expMatrixRename::references( $new ) === 1
+             && strpos( rawurldecode( $a['location'] ), "filename*=UTF-8''" . rawurlencode( "\u{c4}nderung.pdf" ) ) !== false && @file_get_contents( $a['location'] ) === 'from a Mac', $a['location'] );
+    }
+    else
+        echo "NOT RUN names as macOS writes them, new files: this PHP has no intl\n";
+    // in the bucket since long, with two characters, in a folder with such a name
+    $old = "uploads/$run/U\u{308}bersicht/$two";
+    $seed( $old, 'old one', array( 'content-type' => 'application/pdf' ) );
+    $list = $boss->ask( 'expmatrix/files/(folder)/' . $usageOf( "uploads/$run/U\u{308}bersicht/" ) );
+    $ok( 'an old file with two characters: in the list', $list['status'] === 200 && strpos( $list['body'], $usageOf( $old ) ) !== false, $list['status'] );
+    $page = $boss->ask( 'expmatrix/file/' . $usageOf( $old ) );
+    $ok( '... has its page', $page['status'] === 200 && strpos( $page['body'], $two ) !== false, $page['status'] );
+    $a = $boss->ask( 'expmatrix/open/' . $usageOf( $old ) );
+    $ok( '... opens', $signed( $a ) && @file_get_contents( $a['location'] ) === 'old one', $a['location'] );
+    $reads( '... an old file with two characters', $old, 'old one' );
+} );
+
+$part( 'what the file manager says', function () use ( $run, $own, $options, $ok, $seed, $browsers, $usageOf, $inBucket ) {
+    $boss = $browsers['administrator'];
+    $key = $own( 'gone & away.txt' );
+    $boss->ask( 'expmatrix/file/' . $usageOf( $key ) );
+    $a = $boss->ask( 'expmatrix/file/' . $usageOf( $key ), array( 'DeleteButton' => '1' ) );
+    $list = 'expmatrix/files/(folder)/' . $usageOf( "uploads/$run/" );
+    $body = $boss->ask( $list )['body'];
+    $ok( 'a deleted file: the list says so, with the name', $a['status'] === 302 && !$inBucket( $key ) && strpos( $body, 'gone &amp; away.txt is deleted.' ) !== false, $a['status'] );
+    $ok( '... once', strpos( $boss->ask( $list )['body'], 'is deleted.' ) === false );
+    $boss->ask( $list, array( 'NewFolderButton' => '1', 'FolderName' => "\u{dc}bersicht" ) );
+    $body = $boss->ask( 'expmatrix/files/(folder)/' . $usageOf( "uploads/$run/\u{dc}bersicht/" ) )['body'];
+    $ok( 'a new folder keeps its letters, and its page says that it is made', $inBucket( "uploads/$run/\u{dc}bersicht/" ) && strpos( $body, "The folder \u{dc}bersicht is made." ) !== false );
+    // a file of another program that is larger than what S3 copies at once
+    $large = "uploads/$run/large.mp4";
+    $seed( $large, 'x' );
+    $file = $options['fake'] . '/' . hash( 'sha256', $large ) . '.json';
+    file_put_contents( $file, json_encode( array( 'size' => 5368709121 ) + json_decode( file_get_contents( $file ), true ) ) );
+    $body = $boss->ask( 'expmatrix/file/' . $usageOf( $large ), array( 'RenameButton' => '1', 'NewName' => "uploads/$run/other.mp4" ) )['body'];
+    $ok( 'a file over 5 GB: a rename says why it cannot be done, and what can', strpos( $body, 'larger than 5 GB' ) !== false && strpos( $body, 'upload it again' ) !== false && !$inBucket( "uploads/$run/other.mp4" ), strip_tags( $body ) );
+    $a = json_decode( $boss->ask( 'expmatrix/panel/copy', array( 'key' => $large, 'new' => "uploads/$run/other.mp4" ) )['body'], true );
+    $ok( '... a copy too', isset( $a['error'] ) && strpos( $a['error'], 'larger than 5 GB' ) !== false, json_encode( $a ) );
+} );
+
+// Does not depend on the database, and takes a minute: once is enough
+if ( eZDB::instance()->databaseName() === 'sqlite' )
+    $part( 'a slow copy', function () use ( $run, $own, $options, $ok ) {
+        $key = $own( 'slow.txt' );
+        file_put_contents( $options['fake'] . '/behave', 'slowcopy' );
+        try
+        {
+            $file = expMatrixClient::instance()->copy( $key, "uploads/$run/slow-copy.txt" );
+        }
+        finally
+        {
+            file_put_contents( $options['fake'] . '/behave', '' );
+        }
+        $ok( 'a copy S3 needs more than a minute for is waited for', $file['size'] === 5 && $file['own'] );
+    } );
+else
+    echo "NOT RUN a slow copy: SQLite does it, no database is asked\n";
 
 $finish();

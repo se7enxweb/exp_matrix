@@ -1,5 +1,7 @@
 /* Exponential Matrix File Manager: what the shared components do not have */
 .a4-expmatrix-preview { display: block; max-width: 100%; max-height: 320px; height: auto; margin-bottom: var(--a4-space-3); }
+/* a long name breaks, so that the other columns keep their place */
+.a4-table .a4-expmatrix-cell { min-width: 12em; overflow-wrap: anywhere; }
 .a4-card + .a4-notice { margin-top: var(--a4-space-4); }
 
 /* The upload queue (uploads.tpl): where files are dropped, the bar for all, one line for each file */

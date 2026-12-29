@@ -40,7 +40,9 @@ class expMatrixTestClassAttribute
 }
 class expMatrixTestVersion
 {
-    public function __construct( public $n, public $status ) {}
+    public $n;
+    public $status;
+    public function __construct( $n, $status ) { $this->n = $n; $this->status = $status; }
     public function attribute( $name ) { return $name === 'version' ? $this->n : $this->status; }
 }
 class expMatrixTestObject extends eZContentObject

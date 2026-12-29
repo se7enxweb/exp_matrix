@@ -291,7 +291,8 @@ $part( 'names', function () use ( $run, $own, $make, $edit, $browsers, $editor, 
     foreach ( array( 'evil.html_', 'evil.html.', 'evil.php__', 'evil.svg-', 'a.php_.jpg', 'evil.html ', "evil.html\u{e9}" ) as $name )
         $ok( 'the name ' . json_encode( $name ) . ' is refused, or stays harmless', !expMatrixFiles::nameAllowed( $name ) || !preg_match( '/\.(html|php|svg)(\.|\z)/', basename( expMatrixFiles::newKey( '', $name ) ) ), basename( expMatrixFiles::newKey( '', $name ) ) );
     expMatrixClient::$testSettings = array( 'AllowedFileExtensions' => array( 'pdf' ) );
-    $ok( 'a name in other letters keeps its ending and is accepted', expMatrixFiles::nameAllowed( "\u{65e5}\u{672c}.pdf" ) && basename( expMatrixFiles::newKey( '', "\u{65e5}\u{672c}.pdf" ) ) === 'file.pdf', basename( expMatrixFiles::newKey( '', "\u{65e5}\u{672c}.pdf" ) ) );
+    $ok( 'a name in other letters keeps its ending and is accepted', expMatrixFiles::nameAllowed( "\u{65e5}\u{672c}.pdf" ) && basename( expMatrixFiles::newKey( '', "\u{65e5}\u{672c}.pdf" ) ) === "\u{65e5}\u{672c}.pdf", basename( expMatrixFiles::newKey( '', "\u{65e5}\u{672c}.pdf" ) ) );
+    $ok( 'a name without any letter keeps its ending and is accepted', basename( expMatrixFiles::newKey( '', "\u{1f600}.pdf" ) ) === 'file.pdf', basename( expMatrixFiles::newKey( '', "\u{1f600}.pdf" ) ) );
     expMatrixClient::$testSettings = null;
 } );
 
@@ -734,13 +735,13 @@ $part( 'what the file manager says', function () use ( $run, $own, $options, $ok
     $body = $boss->ask( 'expmatrix/files/(folder)/' . $usageOf( "uploads/$run/\u{dc}bersicht/" ) )['body'];
     $ok( 'a new folder keeps its letters, and its page says that it is made', $inBucket( "uploads/$run/\u{dc}bersicht/" ) && strpos( $body, "The folder \u{dc}bersicht is made." ) !== false );
     // a file of another program that is larger than what S3 copies at once
-    $large = "uploads/$run/large.iso";
+    $large = "uploads/$run/large.mp4";
     $seed( $large, 'x' );
     $file = $options['fake'] . '/' . hash( 'sha256', $large ) . '.json';
     file_put_contents( $file, json_encode( array( 'size' => 5368709121 ) + json_decode( file_get_contents( $file ), true ) ) );
-    $body = $boss->ask( 'expmatrix/file/' . $usageOf( $large ), array( 'RenameButton' => '1', 'NewName' => "uploads/$run/other.iso" ) )['body'];
-    $ok( 'a file over 5 GB: a rename says why it cannot be done, and what can', strpos( $body, 'larger than 5 GB' ) !== false && strpos( $body, 'upload it again' ) !== false && !$inBucket( "uploads/$run/other.iso" ) );
-    $a = json_decode( $boss->ask( 'expmatrix/panel/copy', array( 'key' => $large, 'new' => "uploads/$run/other.iso" ) )['body'], true );
+    $body = $boss->ask( 'expmatrix/file/' . $usageOf( $large ), array( 'RenameButton' => '1', 'NewName' => "uploads/$run/other.mp4" ) )['body'];
+    $ok( 'a file over 5 GB: a rename says why it cannot be done, and what can', strpos( $body, 'larger than 5 GB' ) !== false && strpos( $body, 'upload it again' ) !== false && !$inBucket( "uploads/$run/other.mp4" ), strip_tags( $body ) );
+    $a = json_decode( $boss->ask( 'expmatrix/panel/copy', array( 'key' => $large, 'new' => "uploads/$run/other.mp4" ) )['body'], true );
     $ok( '... a copy too', isset( $a['error'] ) && strpos( $a['error'], 'larger than 5 GB' ) !== false, json_encode( $a ) );
 } );
 

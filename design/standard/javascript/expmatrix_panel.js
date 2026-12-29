@@ -443,9 +443,11 @@
             menu.firstChild.focus({preventScroll: true});
         },
 
+        /** focus: back to the button in any case; without it only when the focus would be lost with the menu, as after scrolling */
         closeMenu: function (focus) {
             var menu = this.part('menu');
             if (!menu.hidden) {
+                focus = focus || menu.contains(document.activeElement);
                 menu.hidden = true;
                 if (focus && this.opener && document.contains(this.opener)) {
                     this.opener.focus({preventScroll: true});

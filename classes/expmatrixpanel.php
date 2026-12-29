@@ -212,7 +212,7 @@ class expMatrixPanel
     {
         foreach ( array( 'GB' => 1073741824, 'MB' => 1048576, 'KB' => 1024 ) as $unit => $size )
             if ( $bytes >= $size )
-                return eZLocale::instance()->formatNumber( round( $bytes / $size, 1 ) ) . ' ' . $unit;
+                return eZLocale::instance()->formatNumber( round( $bytes / $size, 2 ) ) . ' ' . $unit;
         return (int)$bytes . ' B';
     }
 }

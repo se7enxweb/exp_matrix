@@ -153,17 +153,31 @@ class expMatrixManager
         $usage = self::usage( $key );
         $reason = $this->writeReason( $key );
         return array( 'key' => $key, 'name' => basename( $key ), 'id' => self::encode( $key ), 'size' => $file['size'], 'type' => $file['type'], 'modified' => $file['modified'],
-                      'public' => self::publicWord( $public[$key] ), 'own' => $file['own'], 'usage' => $usage, 'preview' => self::preview( $key, $file['size'] ),
+                      'public' => self::publicWord( $public[$key] ), 'own' => $file['own'], 'usage' => $usage, 'preview' => $this->preview( $key, $file['size'] ),
                       'write_reason' => $reason,
                       'delete_reason' => $reason !== '' ? $reason : ( $file['own'] ? '' : ezpI18n::tr( 'extension/exp_matrix', 'This file was not put there by this extension, so it is not deleted here.' ) ) );
     }
 
-    /** @return string yes, large, or no: whether expmatrix/preview is worth asking; that view looks into the file */
-    private static function preview( $key, $size )
+    /** @return string yes, large, or no: whether expmatrix/preview has a picture. A file can have the name of a picture and be none */
+    private function preview( $key, $size )
     {
         if ( !in_array( self::mimeType( $key ), self::PICTURES, true ) )
             return 'no';
-        return $size > self::previewLimit() ? 'large' : 'yes';
+        if ( $size > self::previewLimit() )
+            return 'large';
+        $start = '';
+        try
+        {
+            $this->client->read( $key, self::previewLimit(), function ( $piece ) use ( &$start ) {
+                $start .= $piece;
+                return strlen( $start ) < 16;
+            } );
+        }
+        catch ( RuntimeException $e )
+        {
+            // stopped after the first bytes, or not read at all: $start tells
+        }
+        return self::pictureType( $start ) !== '' ? 'yes' : 'no';
     }
 
     /** @return int bytes; expmatrix.ini PreviewSizeLimit in KB */

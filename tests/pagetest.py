@@ -48,8 +48,8 @@ def sign_in(page, access):
     page.goto(facts['base'] + access + '/user/login')
     page.fill('input[name="Login"]', facts['login'])
     page.fill('input[name="Password"]', facts['password'])
-    page.press('input[name="Password"]', 'Enter')
-    page.wait_for_load_state('networkidle')
+    with page.expect_navigation(wait_until='networkidle'):  # the page after it is loaded to its end, or its errors would count for the next one
+        page.press('input[name="Password"]', 'Enter')
 
 
 def panel_ready(page):
@@ -63,10 +63,11 @@ with sync_playwright() as playwright:
             context = browser.new_context(viewport={'width': width, 'height': height}, device_scale_factor=scale)
             page = context.new_page()
             errors = []
-            page.on('console', lambda message: errors.append(message.text) if message.type == 'error' and 'directupload/presign' not in message.location.get('url', '') else None)
+            page.on('console', lambda message: errors.append(message.text + ' ' + message.location.get('url', '')) if message.type == 'error' and 'directupload/presign' not in message.location.get('url', '') else None)
             page.on('pageerror', lambda error: errors.append(str(error)))
             sign_in(page, access)
-            for name in ('files', 'one', 'edit'):
+            say(f'{access}, {width} px: no error in the console after the sign-in', not errors, errors[:3])
+            for name in ('files', 'one', 'none', 'edit'):
                 errors.clear()
                 answer = page.goto(facts['base'] + access + '/' + facts[name])
                 page.wait_for_load_state('networkidle')
@@ -83,6 +84,10 @@ with sync_playwright() as playwright:
                     say(f'{where}, {theme}: every text can be read', not faint, faint)
                 wide = page.evaluate(WIDE)
                 say(f'{where}: nothing is wider than the page', wide['page'] <= wide['width'] + 1 and not wide['over'], wide)
+                if name == 'one':
+                    say(f'{where}: the picture is shown', page.evaluate("() => document.querySelector('.a4-expmatrix-preview').naturalWidth") == 640)
+                if name == 'none':
+                    say(f'{where}: a file that only has the name of a picture shows none', page.locator('.a4-expmatrix-preview').count() == 0)
                 say(f'{where}: no error in the console', not errors, errors[:3])
             context.close()
 
@@ -107,12 +112,17 @@ with sync_playwright() as playwright:
             unseen.append(now['what'])
     say('keyboard: every place in the panel shows that it has the focus, and there is a way out', steps > 10 and steps < 80 and not unseen, [steps, unseen])
     page.focus('[data-expmatrix-panel] button[aria-haspopup="menu"]')
+    page.wait_for_timeout(1000)  # the page may scroll to the button, and scrolling closes the menu
     page.keyboard.press('Enter')
     opened = page.evaluate("() => document.activeElement.getAttribute('role')")
     page.keyboard.press('ArrowDown')
     page.keyboard.press('Escape')
     closed = page.evaluate("() => document.activeElement.getAttribute('aria-haspopup')")
     say('keyboard: the menu of a row opens, and Escape goes back to its button', opened == 'menuitem' and closed == 'menu', [opened, closed])
+    page.keyboard.press('Enter')
+    page.evaluate("() => window.dispatchEvent(new Event('scroll'))")
+    after = page.evaluate("() => [document.querySelector('[data-expmatrix-panel] [data-part=\"menu\"]').hidden, document.activeElement.getAttribute('aria-haspopup')]")
+    say('keyboard: scrolling closes the menu, and the focus goes back to its button', after == [True, 'menu'], after)
 
     # a folder is typed, and a file dropped before anything else is done
     page.locator('[data-expmatrix-panel] [data-part="folder"]').fill(facts['folder'] + 'Folder 2')

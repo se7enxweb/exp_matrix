@@ -13,6 +13,9 @@
 - Behoben: Im Bearbeitungsformular gilt ein eingetippter Ordner sofort für das Hochladen, auch ohne *Dorthin*.
 - Behoben: Nach einer neuen Anmeldung in einem anderen Tab gehen Umbenennen, Löschen und neue Ordner im Bearbeitungsformular, ohne die
   Seite neu zu laden.
+- Behoben: Die Seite einer Datei, die wie ein Bild heißt und keines ist, zeigt kein kaputtes Bild mehr.
+- Behoben: Im Bearbeitungsformular geht der Tastaturfokus auf den Knopf der Zeile zurück, wenn Rollen ihr Menü schließt; Größen sind so
+  genau wie in der Dateiverwaltung.
 - Neu: Die Dateiverwaltung sagt, dass eine Datei hochgeladen oder gelöscht oder ein Ordner angelegt ist.
 - Neu: Eine Datei über 5 GB, die ein anderes Programm in den Bucket gelegt hat, lässt sich nicht umbenennen, verschieben oder kopieren;
   die Meldung sagt, warum.

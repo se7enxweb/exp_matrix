@@ -13,13 +13,25 @@ if ( !expMatrixCommandLine::is() )
 require __DIR__ . '/accesssite.php';
 
 $folder = "uploads/show-$run/";
-$long = 'Product photo with a very long name that does not end soon enough for a narrow page 2026-12-29.jpeg';
-foreach ( array( "Jahresbericht Gr\u{f6}\u{df}e 2026.pdf" => 91234, $long => 2345678, 'price-list.csv' => 512, 'film.mp4' => 734003200 ) as $name => $size )
+$long = 'Product photo with a very long name that does not end soon enough for a narrow page 2026-12-29.png';
+foreach ( array( "Jahresbericht Gr\u{f6}\u{df}e 2026.pdf" => 91234, 'price-list.csv' => 512, 'film.mp4' => 734003200 ) as $name => $size )
 {
     $seed( $folder . $name, 'x' );
     $file = $options['fake'] . '/' . hash( 'sha256', $folder . $name ) . '.json';
     file_put_contents( $file, json_encode( array( 'size' => $size ) + json_decode( file_get_contents( $file ), true ) ) );
 }
+// a real picture, 640 x 360, with unused bytes behind it so that it has a usual size
+$chunk = function ( $type, $data ) { return pack( 'N', strlen( $data ) ) . $type . $data . pack( 'N', crc32( $type . $data ) ); };
+$rows = '';
+for ( $y = 0; $y < 360; $y++ )
+{
+    $rows .= "\0";
+    for ( $x = 0; $x < 640; $x++ )
+        $rows .= chr( 40 + (int)( $x / 4 ) ) . chr( 90 + (int)( $y / 3 ) ) . chr( 160 );
+}
+$picture = "\x89PNG\r\n\x1a\n" . $chunk( 'IHDR', pack( 'NNC5', 640, 360, 8, 2, 0, 0, 0 ) ) . $chunk( 'IDAT', gzcompress( $rows ) ) . $chunk( 'IEND', '' );
+$seed( $folder . $long, str_pad( $picture, 2345678, "\0" ), array( 'content-type' => 'image/png' ) );
+$seed( $folder . 'no picture.jpg', 'x' );
 for ( $i = 1; $i <= 6; $i++ )
     $seed( $folder . "Folder $i/file.txt", 'x' );
 file_put_contents( $options['fake'] . '/own.txt', 'hello' );
@@ -34,6 +46,7 @@ if ( !is_dir( $pictures ) )
 file_put_contents( $options['fake'] . '/dropped.txt', 'dropped' );
 $facts = array( 'base' => preg_replace( '#[^/]*\z#', '', rtrim( $options['url'], '/' ) ), 'login' => "boss$run", 'password' => 'Matrix-Test-1!', 'folder' => $folder, 'file' => $options['fake'] . '/dropped.txt', 'pictures' => $pictures,
                 'files' => 'expmatrix/files/(folder)/' . expMatrixManager::encode( $folder ), 'one' => 'expmatrix/file/' . expMatrixManager::encode( $folder . $long ),
+                'none' => 'expmatrix/file/' . expMatrixManager::encode( $folder . 'no picture.jpg' ),
                 'edit' => 'content/edit/' . $shown->attribute( 'id' ) . '/' . $version->attribute( 'version' ) . '/eng-US' );
 file_put_contents( "$pictures/facts.json", json_encode( $facts ) );
 $python = getenv( 'EXPMATRIX_PYTHON' ) ?: 'python3';

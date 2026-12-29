@@ -12,6 +12,9 @@
   the name they have.
 - Fixed: in the edit form, a folder that is typed counts for uploads at once, also without *Go there*.
 - Fixed: after a new sign-in in another tab, renaming, deleting and new folders in the edit form work without loading the page again.
+- Fixed: the page of a file that has the name of a picture and is none shows no broken picture.
+- Fixed: in the edit form, the keyboard focus goes back to the button of a row when scrolling closes its menu; sizes are as exact as in
+  the file manager.
 - Added: the file manager says that a file was uploaded or deleted, or a folder made.
 - Added: a file over 5 GB that another program put into the bucket cannot be renamed, moved or copied; the message says why.
 - Updated: units of time in German; the list of files fits narrow pages.

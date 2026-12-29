@@ -66,7 +66,7 @@ LocalStack imitates Amazon for the tests of programmers and [wants an account no
 
 | Service | Level | Upload | Copy | Parts | Delete | |
 |---|---|---|---|---|---|---|
-| [Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) | Tested 2026-12-29 with 1.0.0 | yes | yes | yes, by the documentation | yes | a real bucket: the check, and a file of 300 MB in parts through the file manager. The end of parts onto a taken name was not asked there yet |
+| [Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) | Tested 2026-12-29 | yes | yes | yes | yes | a real bucket: the check with 1.0.1, and a file of 300 MB in parts through the file manager with 1.0.0 |
 | Amazon S3 [GovCloud](https://docs.aws.amazon.com/govcloud-us/latest/UserGuide/govcloud-s3.html), [China](https://docs.amazonaws.cn/en_us/aws/latest/userguide/s3.html) | Documentation | ? | ? | ? | ? | the same product with other addresses. China: `Endpoint` is needed, and public and signed links need an ICP license |
 | Amazon S3 [directory buckets](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-express-differences.html) (Express One Zone) | **Does not work** | | | | | they want a session for each access, which the extension does not make |
 | Amazon S3 archive classes | read [the rules](https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html) first | | | | | files are listed, but download, preview and rename fail until the file is restored |

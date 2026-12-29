@@ -68,7 +68,7 @@ LocalStack ahmt Amazon für die Tests von Programmierern nach und [verlangt inzw
 
 | Dienst | Stand | Upload | Kopie | Teile | Löschen | |
 |---|---|---|---|---|---|---|
-| [Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) | Getestet am 29.12.2026 mit 1.0.0 | ja | ja | ja, laut Dokumentation | ja | ein echter Bucket: der Prüfbefehl, und eine Datei von 300 MB in Teilen über die Dateiverwaltung. Das Ende von Teilen auf einen vergebenen Namen wurde dort noch nicht geprüft |
+| [Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) | Getestet am 29.12.2026 | ja | ja | ja | ja | ein echter Bucket: der Prüfbefehl mit 1.0.1, und eine Datei von 300 MB in Teilen über die Dateiverwaltung mit 1.0.0 |
 | Amazon S3 [GovCloud](https://docs.aws.amazon.com/govcloud-us/latest/UserGuide/govcloud-s3.html), [China](https://docs.amazonaws.cn/en_us/aws/latest/userguide/s3.html) | Dokumentation | ? | ? | ? | ? | dasselbe Produkt unter anderen Adressen. China: `Endpoint` ist nötig, und öffentliche und signierte Links brauchen eine ICP-Lizenz |
 | Amazon S3 [directory buckets](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-express-differences.html) (Express One Zone) | **Geht nicht** | | | | | sie verlangen für den Zugriff eine Sitzung, die die Erweiterung nicht aufbaut |
 | Amazon S3, Archivklassen | erst [die Regeln](https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html) lesen | | | | | Dateien stehen in der Liste, aber Herunterladen, Vorschau und Umbenennen scheitern, bis die Datei wiederhergestellt ist |

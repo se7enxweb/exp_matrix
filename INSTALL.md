@@ -29,8 +29,10 @@ lifecycle rule of the bucket as well (*Delete incomplete multipart uploads*); se
 
 ## 2. The extension
 
+It needs Exponential 6.0.15 and PHP 8.0 to 8.6.
+
 ```bash
-composer require se7enxweb/exp_matrix:dev-main
+composer require se7enxweb/exp_matrix
 ```
 
 or copy the folder to `extension/exp_matrix`. Then activate it in *Setup > Extensions* and run

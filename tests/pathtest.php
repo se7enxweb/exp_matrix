@@ -16,6 +16,7 @@ foreach ( array( 'classes/expmatrixupload.php', 'classes/expmatrixrename.php', '
     require_once "$ext/$file";
 $script = eZScript::instance( array( 'use-session' => false, 'use-modules' => false, 'use-extensions' => true ) );
 $script->startup();
+error_reporting( E_ALL );             // startup() leaves out what PHP calls deprecated
 $script->initialize();
 
 class expMatrixTestAttribute extends eZContentObjectAttribute

@@ -18,6 +18,7 @@ if ( strpos( $scriptFile, '/cronjobs/' ) !== false )
     $cli = eZCLI::instance();
     $script = eZScript::instance( array( 'use-session' => false, 'use-modules' => true, 'use-extensions' => true, 'user' => true ) );
     $script->startup();
+    error_reporting( E_ALL );         // startup() leaves out what PHP calls deprecated
     $script->initialize();
     require $scriptFile;
     $script->shutdown();

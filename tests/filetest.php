@@ -289,10 +289,10 @@ $part( 'names', function () use ( $run, $own, $make, $edit, $browsers, $editor, 
     $ok( 'the command rename-file neither', $code !== 0 && !$inBucket( "uploads/$run/note2.html" ), $output );
     expMatrixClient::$testSettings = array( 'AllowedFileExtensions' => array( '*' ) );
     foreach ( array( 'evil.html_', 'evil.html.', 'evil.php__', 'evil.svg-', 'a.php_.jpg', 'evil.html ', "evil.html\u{e9}" ) as $name )
-        $ok( 'the name ' . json_encode( $name ) . ' is refused, or stays harmless', !expMatrixFiles::nameAllowed( $name ) || !preg_match( '/\.(html|php|svg)(\.|\z)/', basename( expMatrixFiles::newKey( '', $name ) ) ), basename( expMatrixFiles::newKey( '', $name ) ) );
+        $ok( 'the name ' . json_encode( $name ) . ' is refused, or stays harmless', !expMatrixFiles::nameAllowed( $name ) || !preg_match( '/\.(html|php|svg)(\.|\z)/', expMatrixFiles::baseName( expMatrixFiles::newKey( '', $name ) ) ), expMatrixFiles::baseName( expMatrixFiles::newKey( '', $name ) ) );
     expMatrixClient::$testSettings = array( 'AllowedFileExtensions' => array( 'pdf' ) );
-    $ok( 'a name in other letters keeps its ending and is accepted', expMatrixFiles::nameAllowed( "\u{65e5}\u{672c}.pdf" ) && basename( expMatrixFiles::newKey( '', "\u{65e5}\u{672c}.pdf" ) ) === "\u{65e5}\u{672c}.pdf", basename( expMatrixFiles::newKey( '', "\u{65e5}\u{672c}.pdf" ) ) );
-    $ok( 'a name without any letter keeps its ending and is accepted', basename( expMatrixFiles::newKey( '', "\u{1f600}.pdf" ) ) === 'file.pdf', basename( expMatrixFiles::newKey( '', "\u{1f600}.pdf" ) ) );
+    $ok( 'a name in other letters keeps its ending and is accepted', expMatrixFiles::nameAllowed( "\u{65e5}\u{672c}.pdf" ) && expMatrixFiles::baseName( expMatrixFiles::newKey( '', "\u{65e5}\u{672c}.pdf" ) ) === "\u{65e5}\u{672c}.pdf", expMatrixFiles::baseName( expMatrixFiles::newKey( '', "\u{65e5}\u{672c}.pdf" ) ) );
+    $ok( 'a name without any letter keeps its ending and is accepted', expMatrixFiles::baseName( expMatrixFiles::newKey( '', "\u{1f600}.pdf" ) ) === 'file.pdf', expMatrixFiles::baseName( expMatrixFiles::newKey( '', "\u{1f600}.pdf" ) ) );
     expMatrixClient::$testSettings = null;
 } );
 
@@ -449,7 +449,7 @@ $part( 'the bucket does not answer', function () use ( $options, $run, $make, $d
 } );
 
 $part( 'ezjscore/call', function () use ( $plain, $member, $editor, $ok ) {
-    $access = basename( $plain );
+    $access = expMatrixFiles::baseName( $plain );
     $folder = "settings/siteaccess/$access";
     if ( !is_dir( $folder ) || is_file( "$folder/ezjscore.ini.append.php" ) )
         return $ok( "ezjscore/call: $folder is there, without ezjscore.ini", false );
@@ -599,7 +599,7 @@ $part( 'a new version with a file of the same name', function () use ( $options,
             "ContentObjectAttribute_expmatrix_file_$id" => new CURLFile( $path, 'text/plain', "minutes$run.txt" ), 'PublishButton' => '1' ) );
         $keys[] = (string)$row( $o )['data_text'];
     }
-    $ok( 'the second version gets the next name, the file of the first stays', basename( $keys[0] ) === "minutes$run.txt" && $keys[1] === substr( $keys[0], 0, -4 ) . '-1.txt' && $inBucket( $keys[0] ) && $inBucket( $keys[1] ), implode( ', ', $keys ) );
+    $ok( 'the second version gets the next name, the file of the first stays', expMatrixFiles::baseName( $keys[0] ) === "minutes$run.txt" && $keys[1] === substr( $keys[0], 0, -4 ) . '-1.txt' && $inBucket( $keys[0] ) && $inBucket( $keys[1] ), implode( ', ', $keys ) );
 } );
 
 $part( 'exp:matrix:check', function () use ( $options, $ok, $command, $writes ) {
@@ -691,7 +691,7 @@ $part( 'names as macOS writes them', function () use ( $run, $options, $ok, $see
         $disposition = isset( $query['response-content-disposition'] ) ? $query['response-content-disposition'] : '';
         $ok( "$what: found by its path in content", $object->dataMap()['file']->attribute( 'data_text' ) === $key && expMatrixRename::references( $key ) === 1 );
         $ok( "$what: a reader gets it, with its name", $signed( $a ) && rawurldecode( (string)parse_url( $a['location'], PHP_URL_PATH ) ) === "/fake-bucket/$key"
-             && strpos( $disposition, "filename*=UTF-8''" . rawurlencode( basename( $key ) ) ) !== false && @file_get_contents( $a['location'] ) === $text, $a['location'] );
+             && strpos( $disposition, "filename*=UTF-8''" . rawurlencode( expMatrixFiles::baseName( $key ) ) ) !== false && @file_get_contents( $a['location'] ) === $text, $a['location'] );
         return $object;
     };
     $two = "Gro\u{308}\u{df}e.pdf";
@@ -707,7 +707,7 @@ $part( 'names as macOS writes them', function () use ( $run, $options, $ok, $see
         eZContentObject::clearCache();
         $a = $browsers['member']->ask( $path( eZContentObject::fetch( $object->attribute( 'id' ) ) ) );
         $ok( '... renamed: the content follows, and the download has the new name', $inBucket( $new ) && !$inBucket( $key ) && expMatrixRename::references( $new ) === 1
-             && strpos( rawurldecode( $a['location'] ), "filename*=UTF-8''" . rawurlencode( basename( $new ) ) ) !== false && @file_get_contents( $a['location'] ) === 'from a Mac', $a['location'] );
+             && strpos( rawurldecode( $a['location'] ), "filename*=UTF-8''" . rawurlencode( "\u{c4}nderung.pdf" ) ) !== false && @file_get_contents( $a['location'] ) === 'from a Mac', $a['location'] );
     }
     else
         echo "NOT RUN names as macOS writes them, new files: this PHP has no intl\n";

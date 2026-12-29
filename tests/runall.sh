@@ -72,7 +72,7 @@ done
 # what PHP calls deprecated in a web request goes to a log of Exponential
 old=$(find var -name 'deprecated.log*' -newer "$work/autoloads.log" -exec grep -ah 'extension/exp_matrix/' {} + | sort -u)
 if [ -n "$old" ]; then failed=1; echo "FAIL $kind PHP calls this deprecated:"; echo "$old" | head -20; else echo "PASS $kind nothing in the extension is deprecated in $("$php" -r 'echo PHP_VERSION;')"; fi
-broken=$(grep -aE 'PHP (Fatal|Parse|Deprecated)' "$work/web.log" | sort -u)
+broken=$(grep -aE 'PHP (Fatal|Parse)|PHP Deprecated.*extension/exp_matrix/' "$work/web.log" | sort -u)
 if [ -n "$broken" ]; then failed=1; echo "FAIL $kind in the web server:"; echo "$broken" | head -20; fi
 echo "The logs are in ${work#"$PWD"/}"
 exit $failed

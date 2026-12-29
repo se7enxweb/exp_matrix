@@ -30,6 +30,11 @@ $options = $script->getOptions( '[subdirectory:][file:][nodeid:][removetempfile]
                                        'removetempfile' => 'Delete the local file after a successful upload' ),
                                 false, array( 'user' => true ) );
 $script->initialize();
+if ( ( $problem = expMatrixCommandLine::notSetUp() ) !== '' )
+{
+    $cli->error( $problem );
+    $script->shutdown( 1 );
+}
 
 $failed = true;
 if ( !$options['file'] )

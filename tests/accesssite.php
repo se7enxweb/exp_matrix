@@ -47,10 +47,12 @@ class expMatrixTestBrowser
     public static $seen = '';
     private $curl;
     public $token = '';
+    private $base;
 
     /** @param string $base another siteaccess than the one of --url */
-    public function __construct( $login = '', private $base = '' )
+    public function __construct( $login = '', $base = '' )
     {
+        $this->base = $base;
         $this->curl = curl_init();
         curl_setopt_array( $this->curl, array( CURLOPT_COOKIEFILE => '', CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_TIMEOUT => 120 ) );
         if ( $login !== '' )

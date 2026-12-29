@@ -27,6 +27,11 @@ $options = $script->getOptions( '[store]', '',
                                 array( 'store' => 'Store the sizes; without it they are only shown' ),
                                 false, array( 'user' => true ) );
 $script->initialize();
+if ( ( $problem = expMatrixCommandLine::notSetUp() ) !== '' )
+{
+    $cli->error( $problem );
+    $script->shutdown( 1 );
+}
 
 $failed = 0;
 $rows = eZDB::instance()->arrayQuery( "SELECT id, version FROM ezcontentobject_attribute WHERE " . expMatrixFiles::typeCondition() . " AND ( data_int IS NULL OR data_int = 0 ) AND ( data_float IS NULL OR data_float >= 0 )" );

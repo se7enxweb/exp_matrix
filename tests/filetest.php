@@ -562,7 +562,8 @@ $part( 'names of uploads', function () use ( $options, $ok, $run, $seed, $inBuck
     // OnePieceLimit of 100 KB: no parts are possible, so a large file gets an answer that ends it
     expMatrixClient::$testSettings = array( 'UniqueFolder' => 'disabled', 'OnePieceLimit' => 100, 'FileSizeLimit' => 1048576 ) + expMatrixClient::$testSettings;
     $large = new class( $options['fake'] . '/toolarge.txt' ) {
-        public function __construct( private $path ) { file_put_contents( $path, str_repeat( 'x', 102401 ) ); }
+        private $path;
+        public function __construct( $path ) { $this->path = $path; file_put_contents( $path, str_repeat( 'x', 102401 ) ); }
         public function attribute( $name ) { return array( 'filename' => $this->path, 'original_filename' => 'toolarge.txt', 'filesize' => filesize( $this->path ) )[$name]; }
     };
     $said = array();

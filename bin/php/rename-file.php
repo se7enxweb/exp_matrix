@@ -29,6 +29,11 @@ $options = $script->getOptions( '[old-path:][new-path:][delete-old]', '',
                                        'delete-old' => 'Delete the old file, if this extension put it there and no content points to it' ),
                                 false, array( 'user' => true ) );
 $script->initialize();
+if ( ( $problem = expMatrixCommandLine::notSetUp() ) !== '' )
+{
+    $cli->error( $problem );
+    $script->shutdown( 1 );
+}
 
 $failed = true;
 if ( !$options['old-path'] || !$options['new-path'] )

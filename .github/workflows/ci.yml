@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
     quick:
-        name: Syntax and write lock (PHP 8.0 to 8.6)
+        name: Syntax and write lock (PHP 7.4 to 8.6)
         runs-on: ubuntu-latest
         timeout-minutes: 20
         steps:
@@ -26,6 +26,11 @@ jobs:
               run: |
                   python3 -c "import xml.dom.minidom as x; x.parse('extension.xml'); x.parse('translations/ger-DE/translation.ts')"
                   composer validate --no-check-publish composer.json
+            - uses: shivammathur/setup-php@v2
+              with: { php-version: '7.4', extensions: 'curl, json, mbstring, simplexml', coverage: none }
+              env: { fail-fast: true }
+            - name: Syntax and write lock, PHP 7.4
+              run: bash tests/quick.sh
             - uses: shivammathur/setup-php@v2
               with: { php-version: '8.0', extensions: 'curl, json, mbstring, simplexml', coverage: none }
               env: { fail-fast: true }
@@ -70,7 +75,7 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - { php: '8.0', databases: SQLite }
+                    - { php: '7.4', databases: SQLite }
                     - { php: '8.5', databases: 'SQLite, MySQL, MariaDB, PostgreSQL' }
                     - { php: '8.6', databases: 'SQLite, MySQL, MariaDB, PostgreSQL' }
         env:

@@ -25,6 +25,11 @@ $script = eZScript::instance( array( 'description' => "Asks the S3 service wheth
 $script->startup();
 $options = $script->getOptions( '[yes]', '', array( 'yes' => 'Do not ask before the two files are made' ), false, array( 'user' => true ) );
 $script->initialize();
+if ( ( $problem = expMatrixCommandLine::notSetUp() ) !== '' )
+{
+    $cli->error( $problem );
+    $script->shutdown( 1 );
+}
 
 // lists of templates made before the extension was activated: a page shows nothing at all for the attribute then
 $stale = 0;

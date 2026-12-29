@@ -31,6 +31,11 @@ $options = $script->getOptions( '[subdirectory:][url:][storage-dir:][nodeid:][re
                                        'removetempfile' => 'Delete the downloaded file after a successful upload' ),
                                 false, array( 'user' => true ) );
 $script->initialize();
+if ( ( $problem = expMatrixCommandLine::notSetUp() ) !== '' )
+{
+    $cli->error( $problem );
+    $script->shutdown( 1 );
+}
 
 $failed = true;
 if ( !$options['url'] )

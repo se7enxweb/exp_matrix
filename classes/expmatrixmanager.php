@@ -281,7 +281,7 @@ class expMatrixManager
         {
             $list = $this->client->listFiles( $folder, 1000, $next, true );
             foreach ( $list['files'] as $file )
-                $taken[substr( $file['key'], strlen( $folder ) )] = true;
+                $taken[(string)substr( $file['key'], strlen( $folder ) )] = true;
             foreach ( $list['folders'] as $key )
                 $taken[substr( $key, strlen( $folder ), -1 )] = true;
             if ( ( $next = $list['next'] ) === '' )

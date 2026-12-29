@@ -17,6 +17,34 @@ if ( parse_url( $settings['Endpoint'], PHP_URL_HOST ) !== '127.0.0.1' )
     exit( 2 );
 }
 $c = new expMatrixClient( $settings );
+/** A request without the client: array( status, body, headers in lower case ) */
+$ask = function ( $url, array $options = array() ) {
+    $curl = curl_init( $url );
+    curl_setopt_array( $curl, $options + array( CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_TIMEOUT => 20 ) );
+    $answer = (string)curl_exec( $curl );
+    $size = curl_getinfo( $curl, CURLINFO_HEADER_SIZE );
+    return array( curl_getinfo( $curl, CURLINFO_RESPONSE_CODE ), substr( $answer, $size ), strtolower( substr( $answer, 0, $size ) ) );
+};
+/** A PUT the write lock would not let through: the bucket, and a file of somebody else */
+$plain = function ( $path, $body = '' ) use ( $settings, $ask ) {
+    $time = gmdate( 'Ymd\THis\Z' );
+    $scope = substr( $time, 0, 8 ) . '/us-east-1/s3/aws4_request';
+    $hash = hash( 'sha256', $body );
+    $host = substr( $settings['Endpoint'], strlen( 'http://' ) );
+    $request = "PUT\n$path\n\nhost:$host\nx-amz-content-sha256:$hash\nx-amz-date:$time\n\nhost;x-amz-content-sha256;x-amz-date\n$hash";
+    $key = 'AWS4' . $settings['SecretKey'];
+    foreach ( explode( '/', $scope ) as $part )
+        $key = hash_hmac( 'sha256', $part, $key, true );
+    $signature = hash_hmac( 'sha256', "AWS4-HMAC-SHA256\n$time\n$scope\n" . hash( 'sha256', $request ), $key );
+    return $ask( $settings['Endpoint'] . $path, array( CURLOPT_CUSTOMREQUEST => 'PUT', CURLOPT_POSTFIELDS => $body, CURLOPT_HTTPHEADER => array(
+        "x-amz-content-sha256: $hash", "x-amz-date: $time", 'Content-Type:', "Authorization: AWS4-HMAC-SHA256 Credential={$settings['Key']}/$scope, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=$signature" ) ) );
+};
+if ( isset( $argv[1] ) && $argv[1] === '--bucket' )
+{
+    $answer = $plain( '/' . $settings['Bucket'] );
+    echo $answer[0] === 200 ? 'MADE' : "HTTP $answer[0] $answer[1]";
+    exit( $answer[0] === 200 ? 0 : 1 );
+}
 
 // one of the processes that write the same name at the same moment
 if ( isset( $argv[1] ) && $argv[1] === '--put' )
@@ -59,14 +87,6 @@ $content = function ( $key ) use ( $c ) {
     $all = '';
     $c->read( $key, 100000000, function ( $piece ) use ( &$all ) { $all .= $piece; } );
     return $all;
-};
-/** A request without the client: array( status, body, headers in lower case ) */
-$ask = function ( $url, array $options = array() ) {
-    $curl = curl_init( $url );
-    curl_setopt_array( $curl, $options + array( CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_TIMEOUT => 20 ) );
-    $answer = (string)curl_exec( $curl );
-    $size = curl_getinfo( $curl, CURLINFO_HEADER_SIZE );
-    return array( curl_getinfo( $curl, CURLINFO_RESPONSE_CODE ), substr( $answer, $size ), strtolower( substr( $answer, 0, $size ) ) );
 };
 $base = 'uploads/' . bin2hex( random_bytes( 4 ) ) . '/';
 
@@ -177,14 +197,9 @@ $ok( '... another name than the signed one: refused', $ask( $form['url'], array(
 // ---- deleting
 $ok( 'delete', $c->delete( $base . 'a.txt' ) === true && $c->head( $base . 'a.txt' ) === null );
 $ok( '... a file that is not there', $c->delete( $base . 'a.txt' ) === false );
-if ( defined( 'CURLOPT_AWS_SIGV4' ) )
-{
-    $foreign = $ask( $c->url( $base . 'foreign.txt' ), array( CURLOPT_CUSTOMREQUEST => 'PUT', CURLOPT_POSTFIELDS => 'not from here', CURLOPT_AWS_SIGV4 => 'aws:amz:us-east-1:s3', CURLOPT_USERPWD => $settings['Key'] . ':' . $settings['SecretKey'] ) );
-    $fails( '... a file the extension did not put there: refused', function () use ( $c, $base ) { $c->delete( $base . 'foreign.txt' ); }, 'not put there by this extension' );
-    $ok( '... and it is still there', $foreign[0] === 200 && $c->head( $base . 'foreign.txt' ) !== null, $foreign );
-}
-else
-    echo "NOT RUN deleting a file of somebody else: this PHP cannot make one\n";
+$foreign = $plain( '/' . $settings['Bucket'] . '/' . $base . 'foreign.txt', 'not from here' );
+$fails( '... a file the extension did not put there: refused', function () use ( $c, $base ) { $c->delete( $base . 'foreign.txt' ); }, 'not put there by this extension' );
+$ok( '... and it is still there', $foreign[0] === 200 && $c->head( $base . 'foreign.txt' ) !== null, $foreign );
 
 // ---- the conditions, and a wrong key
 $result = $c->testConditions();

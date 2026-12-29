@@ -42,11 +42,11 @@ for service in "${services[@]}"; do
     esac
     ready=
     for i in $(seq 60); do
-        answer=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 --aws-sigv4 aws:amz:us-east-1:s3 -u "$EXPMATRIX_SERVICE_KEY:$EXPMATRIX_SERVICE_SECRET" -X PUT "$EXPMATRIX_SERVICE/$EXPMATRIX_SERVICE_BUCKET")
-        [ "$answer" = 200 ] && { ready=1; break; }
+        answer=$("$php" tests/servicetest.php --bucket 2>&1)
+        [ "$answer" = MADE ] && { ready=1; break; }
         sleep 1
     done
-    if [ -z "$ready" ]; then echo "FAIL $service made no bucket (HTTP $answer)"; if [ -n "$name" ]; then "$docker" logs "$name" 2>&1; else cat "$work/minio.log"; fi | tail -20; failed=1; stop; continue; fi
+    if [ -z "$ready" ]; then echo "FAIL $service made no bucket: $answer"; if [ -n "$name" ]; then "$docker" logs "$name" 2>&1; else cat "$work/minio.log"; fi | tail -20; failed=1; stop; continue; fi
     answer=$("$php" -d error_reporting=-1 -d display_errors=1 -d memory_limit=512M tests/servicetest.php 2>&1)
     code=$?
     if [ $code = 0 ] && grep -q '^PASS all ' <<< "$answer" && ! grep -qE '^(PHP )?(Deprecated|Warning|Notice):' <<< "$answer"; then

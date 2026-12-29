@@ -15,6 +15,31 @@ All tests use `tests/fakes3.php`, a small stand-in for S3 on the same machine, a
 | `php extension/exp_matrix/tests/migratetest.php` | a **throwaway** installation | moving over from ezs3upload, failing half way, and back |
 | `php extension/exp_matrix/tests/sqltest.php` | an installation, no database | the statements are ones every engine understands |
 
-Run for 1.0.0: everything with SQLite on PHP 8.0, 8.2 and 8.5; the three tests for throwaway installations also with MariaDB 11.4 and
-PostgreSQL 16; accesstest and filetest also with Exponential Velocity as the web server. MongoDB: only the conditions of the
-statements, through the translation of its driver. Oracle: only the text of the statements. Neither was run with a server.
+## All of them at once
+
+```bash
+bash extension/exp_matrix/tests/runall.sh sqlite
+```
+
+Run it in the root of an Exponential that you unpacked for this, with its packages (`composer update --no-dev`) and **without a site**. The
+script writes settings with invented keys, makes a database, starts the web server of PHP and the stand-in on 127.0.0.1, and runs every
+test file. It refuses an installation that has a site. `mysqli` and `postgresql` need an empty database of a server on the same
+machine; the head of the script names the variables. `EXPMATRIX_PHP` chooses the PHP.
+
+`bash tests/quick.sh` needs only PHP: the syntax of every file, and locktest.
+
+Both end with an error when PHP calls something in the extension deprecated.
+
+## What runs when
+
+GitHub runs this for every pull request and every change of `main`, with the current `main` of Exponential:
+
+| PHP | Database | Tests |
+|---|---|---|
+| 8.0 to 8.6, each version | none | syntax and locktest |
+| 8.0 | SQLite | all |
+| 8.5 and 8.6 | SQLite, MySQL 8.4, MariaDB 11.4, PostgreSQL 16 | all |
+
+By hand for 1.0.0: pathtest, accesstest, paneltest, filetest and partstest with Exponential Velocity as the web server, on PHP 8.5. MongoDB:
+only the conditions of the statements, through the translation of its driver. Oracle: only the text of the statements. Neither was run with a
+server.

@@ -18,7 +18,7 @@ Large files live in a bucket, your content holds their paths, and the site decid
 
 ## Requirements
 
-Exponential 6.0.15, PHP 8.0 or later with curl, json, mbstring and SimpleXML, and the extension ezformtoken for the file
+Exponential 6.0.15, PHP 8.0 to 8.6 with curl, json, mbstring and SimpleXML, and the extension ezformtoken for the file
 manager. A bucket at Amazon S3. Other services that speak the S3 protocol can be set as `Endpoint`; they should work but
 have not been tested. `./console exp:matrix:check` tells you whether yours honours the conditions the write lock relies on.
 

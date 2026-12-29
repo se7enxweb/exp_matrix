@@ -16,6 +16,31 @@ einen echten Bucket.
 | `php extension/exp_matrix/tests/migratetest.php` | eine **Wegwerf-Installation** | Umstieg von ezs3upload, Abbruch mittendrin und der Weg zurück |
 | `php extension/exp_matrix/tests/sqltest.php` | eine Installation, keine Datenbank | die Anweisungen versteht jede Datenbank |
 
-Für 1.0.0 ausgeführt: alles mit SQLite unter PHP 8.0, 8.2 und 8.5; die drei Tests für Wegwerf-Installationen auch mit MariaDB 11.4 und
-PostgreSQL 16; accesstest und filetest auch mit Exponential Velocity als Webserver. MongoDB: nur die Bedingungen der Anweisungen, durch
-die Übersetzung ihres Treibers. Oracle: nur der Text der Anweisungen. Beide liefen nicht mit einem Server.
+## Alle auf einmal
+
+```bash
+bash extension/exp_matrix/tests/runall.sh sqlite
+```
+
+Im Wurzelverzeichnis eines Exponential ausführen, das Sie eigens dafür entpackt haben, mit seinen Paketen (`composer update --no-dev`) und
+**ohne Website**. Das Skript schreibt Einstellungen mit erfundenen Schlüsseln, legt eine Datenbank an, startet den Webserver von PHP und den
+Ersatz für S3 auf 127.0.0.1 und führt jede Testdatei aus. Eine Installation mit einer Website lehnt es ab. `mysqli` und `postgresql` brauchen
+eine leere Datenbank eines Servers auf demselben Rechner; der Kopf des Skripts nennt die Variablen. `EXPMATRIX_PHP` wählt das PHP.
+
+`bash tests/quick.sh` braucht nur PHP: die Syntax jeder Datei und locktest.
+
+Beide enden mit einem Fehler, wenn PHP etwas in der Erweiterung als veraltet meldet.
+
+## Was wann läuft
+
+GitHub führt dies bei jedem Pull Request und jeder Änderung von `main` aus, mit dem aktuellen `main` von Exponential:
+
+| PHP | Datenbank | Tests |
+|---|---|---|
+| 8.0 bis 8.6, jede Version | keine | Syntax und locktest |
+| 8.0 | SQLite | alle |
+| 8.5 und 8.6 | SQLite, MySQL 8.4, MariaDB 11.4, PostgreSQL 16 | alle |
+
+Von Hand für 1.0.0: pathtest, accesstest, paneltest, filetest und partstest mit Exponential Velocity als Webserver, unter PHP 8.5. MongoDB:
+nur die Bedingungen der Anweisungen, durch die Übersetzung ihres Treibers. Oracle: nur der Text der Anweisungen. Beide liefen nicht mit
+einem Server.

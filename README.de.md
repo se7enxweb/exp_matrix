@@ -19,7 +19,7 @@ Große Dateien liegen in einem Bucket, die Inhalte enthalten ihre Pfade, und die
 
 ## Voraussetzungen
 
-Exponential 6.0.15, PHP 8.0 oder neuer mit curl, json, mbstring und SimpleXML, für die Dateiverwaltung die Erweiterung
+Exponential 6.0.15, PHP 8.0 bis 8.6 mit curl, json, mbstring und SimpleXML, für die Dateiverwaltung die Erweiterung
 ezformtoken. Ein Bucket bei Amazon S3. Andere Dienste mit S3-Protokoll lassen sich als `Endpoint` eintragen; sie sollten
 funktionieren, sind aber nicht getestet. `./console exp:matrix:check` sagt, ob Ihrer die Bedingungen beachtet, auf die sich die
 Schreibsperre verlässt.

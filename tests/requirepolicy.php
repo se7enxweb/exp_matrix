@@ -6,6 +6,7 @@ if ( !expMatrixCommandLine::is() )
 require_once 'autoload.php';
 $script = eZScript::instance( array( 'use-session' => false, 'use-modules' => true, 'use-extensions' => true ) );
 $script->startup();
+error_reporting( E_ALL );             // startup() leaves out what PHP calls deprecated
 $options = $script->getOptions( '[throwaway][id:]', '', array() );
 $script->initialize();
 require_once dirname( __DIR__ ) . '/classes/expmatrixclient.php';

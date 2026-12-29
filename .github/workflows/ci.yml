@@ -1,9 +1,12 @@
 name: CI
 
+# Four jobs. "quick" needs only PHP and takes every version in turn. "site" builds a throwaway Exponential from its main branch and runs
+# every test file in it, one database after the other. Nothing here reaches a real bucket: the tests bring their own stand-in for S3.
 on:
     push:
         branches: [main]
     pull_request:
+    workflow_dispatch:
 
 permissions:
     contents: read
@@ -13,28 +16,132 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    lock:
-        name: Syntax and write lock (PHP ${{ matrix.php }})
+    quick:
+        name: Syntax and write lock (PHP 8.0 to 8.6)
         runs-on: ubuntu-latest
-        timeout-minutes: 10
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+            - name: extension.xml, translation and composer.json
+              run: |
+                  python3 -c "import xml.dom.minidom as x; x.parse('extension.xml'); x.parse('translations/ger-DE/translation.ts')"
+                  composer validate --no-check-publish composer.json
+            - uses: shivammathur/setup-php@v2
+              with: { php-version: '8.0', extensions: 'curl, json, mbstring, simplexml', coverage: none }
+              env: { fail-fast: true }
+            - name: Syntax and write lock, PHP 8.0
+              run: bash tests/quick.sh
+            - uses: shivammathur/setup-php@v2
+              with: { php-version: '8.1', extensions: 'curl, json, mbstring, simplexml', coverage: none }
+              env: { fail-fast: true }
+            - name: Syntax and write lock, PHP 8.1
+              run: bash tests/quick.sh
+            - uses: shivammathur/setup-php@v2
+              with: { php-version: '8.2', extensions: 'curl, json, mbstring, simplexml', coverage: none }
+              env: { fail-fast: true }
+            - name: Syntax and write lock, PHP 8.2
+              run: bash tests/quick.sh
+            - uses: shivammathur/setup-php@v2
+              with: { php-version: '8.3', extensions: 'curl, json, mbstring, simplexml', coverage: none }
+              env: { fail-fast: true }
+            - name: Syntax and write lock, PHP 8.3
+              run: bash tests/quick.sh
+            - uses: shivammathur/setup-php@v2
+              with: { php-version: '8.4', extensions: 'curl, json, mbstring, simplexml', coverage: none }
+              env: { fail-fast: true }
+            - name: Syntax and write lock, PHP 8.4
+              run: bash tests/quick.sh
+            - uses: shivammathur/setup-php@v2
+              with: { php-version: '8.5', extensions: 'curl, json, mbstring, simplexml', coverage: none }
+              env: { fail-fast: true }
+            - name: Syntax and write lock, PHP 8.5
+              run: bash tests/quick.sh
+            - uses: shivammathur/setup-php@v2
+              with: { php-version: '8.6', extensions: 'curl, json, mbstring, simplexml', coverage: none }
+              env: { fail-fast: true }
+            - name: Syntax and write lock, PHP 8.6
+              run: bash tests/quick.sh
+
+    site:
+        name: Whole suite (PHP ${{ matrix.php }}, ${{ matrix.databases }})
+        runs-on: ubuntu-latest
+        timeout-minutes: 60
         strategy:
             fail-fast: false
             matrix:
-                php: ['8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+                include:
+                    - { php: '8.0', databases: SQLite }
+                    - { php: '8.5', databases: 'SQLite, MySQL, MariaDB, PostgreSQL' }
+                    - { php: '8.6', databases: 'SQLite, MySQL, MariaDB, PostgreSQL' }
+        env:
+            COMPOSER_ROOT_VERSION: dev-main
+            EXP_TELEMETRY_CHANNEL_INTERNAL: '1'
+            EXPMATRIX_DB_USER: root
+            EXPMATRIX_DB_PASSWORD: matrix-test
         steps:
-            - uses: actions/checkout@v4
+            - name: Exponential, main branch
+              uses: actions/checkout@v7
               with:
-                  path: extension/exp_matrix
+                  repository: se7enxweb/exponential
+                  path: site
+            - name: Exponential Matrix
+              uses: actions/checkout@v7
+              with:
+                  path: site/extension/exp_matrix
             - uses: shivammathur/setup-php@v2
               with:
                   php-version: ${{ matrix.php }}
-                  extensions: curl, json, mbstring, simplexml
+                  extensions: curl, dom, iconv, intl, mbstring, mysqli, pgsql, simplexml, sqlite3, gd, zip
                   coverage: none
-            - name: Syntax of every PHP file
-              run: find extension/exp_matrix -name '*.php' -print0 | xargs -0 -n1 php -l
-            - name: Write lock and client against a stand-in for S3 on this machine
-              run: php extension/exp_matrix/tests/locktest.php
-            - name: composer.json and extension.xml
+                  tools: composer:v2
+              env:
+                  fail-fast: true
+            - uses: actions/cache@v6
+              with:
+                  path: ~/.cache/composer
+                  key: composer-${{ matrix.php }}-${{ hashFiles('site/composer.json') }}
+                  restore-keys: composer-${{ matrix.php }}-
+            - name: Packages of Exponential
+              working-directory: site
               run: |
-                  composer validate --no-check-publish extension/exp_matrix/composer.json
-                  python3 -c "import xml.dom.minidom as x; x.parse('extension/exp_matrix/extension.xml'); x.parse('extension/exp_matrix/translations/ger-DE/translation.ts')"
+                  for attempt in 1 2 3; do
+                      composer update --no-dev --prefer-dist --no-progress --no-interaction && break
+                      [ "$attempt" = 3 ] && exit 1
+                      sleep $((attempt * 15))
+                  done
+            - name: Servers for the databases
+              if: contains(matrix.databases, 'MySQL')
+              run: |
+                  docker run -d --name mysql -p 127.0.0.1:33993:3306 -e MYSQL_ROOT_PASSWORD="$EXPMATRIX_DB_PASSWORD" -e MYSQL_DATABASE=matrix mysql:8.4 --character-set-server=utf8mb4
+                  docker run -d --name mariadb -p 127.0.0.1:33991:3306 -e MARIADB_ROOT_PASSWORD="$EXPMATRIX_DB_PASSWORD" -e MARIADB_DATABASE=matrix mariadb:11.4 --character-set-server=utf8mb4
+                  docker run -d --name postgres -p 127.0.0.1:33992:5432 -e POSTGRES_USER=root -e POSTGRES_PASSWORD="$EXPMATRIX_DB_PASSWORD" -e POSTGRES_DB=matrix postgres:16
+            - name: SQLite
+              working-directory: site
+              run: bash extension/exp_matrix/tests/runall.sh sqlite
+            - name: MySQL 8.4
+              if: ${{ !cancelled() && contains(matrix.databases, 'MySQL') }}
+              working-directory: site
+              run: |
+                  timeout 120 bash -c 'until docker exec mysql mysql -h127.0.0.1 -uroot -p"$EXPMATRIX_DB_PASSWORD" -e "SELECT 1" matrix > /dev/null 2>&1; do sleep 2; done'
+                  EXPMATRIX_DB=matrix EXPMATRIX_DB_PORT=33993 bash extension/exp_matrix/tests/runall.sh mysqli
+            - name: MariaDB 11.4
+              if: ${{ !cancelled() && contains(matrix.databases, 'MariaDB') }}
+              working-directory: site
+              run: |
+                  timeout 120 bash -c 'until docker exec mariadb mariadb -h127.0.0.1 -uroot -p"$EXPMATRIX_DB_PASSWORD" -e "SELECT 1" matrix > /dev/null 2>&1; do sleep 2; done'
+                  EXPMATRIX_DB=matrix EXPMATRIX_DB_PORT=33991 bash extension/exp_matrix/tests/runall.sh mysqli
+            - name: PostgreSQL 16
+              if: ${{ !cancelled() && contains(matrix.databases, 'PostgreSQL') }}
+              working-directory: site
+              run: |
+                  timeout 120 bash -c 'until docker exec postgres psql -h 127.0.0.1 -U root -d matrix -c "CREATE EXTENSION IF NOT EXISTS pgcrypto" > /dev/null 2>&1; do sleep 2; done'
+                  EXPMATRIX_DB=matrix EXPMATRIX_DB_PORT=33992 bash extension/exp_matrix/tests/runall.sh postgresql
+            - name: Logs of a failed run
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: logs-php${{ matrix.php }}
+                  path: |
+                      site/var/expmatrix-tests/*/*.log
+                      site/var/log/*.log
+                  retention-days: 5

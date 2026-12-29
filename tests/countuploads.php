@@ -8,6 +8,7 @@ $arguments = array_slice( $argv, 1, 3 );
 $_SERVER['argv'] = array( $argv[0], '--allow-root-user' );
 $script = eZScript::instance( array( 'use-session' => false, 'use-modules' => false, 'use-extensions' => true ) );
 $script->startup();
+error_reporting( E_ALL );             // startup() leaves out what PHP calls deprecated
 $script->initialize();
 require_once dirname( __DIR__ ) . '/classes/expmatrixfiles.php';
 if ( parse_url( (string)expMatrixClient::setting( 'Endpoint' ), PHP_URL_HOST ) !== '127.0.0.1' )

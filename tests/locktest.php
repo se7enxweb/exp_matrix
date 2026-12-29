@@ -365,4 +365,30 @@ $file = $c->endParts( $k, $id, $parts, strlen( $text ) );
 $t->ok( 'the file is what was sent, with the mark and the ETag that was worked out', $t->stored( $k ) === $text && $file['own'] && trim( $file['etag'], '"' ) === expMatrixClient::partsEtag( $parts ) );
 $t->ok( 'after the end S3 does not know the upload', $c->parts( $k, $id ) === null );
 
+// ---- a file of this name appears while the parts are on their way, and the service ignores If-None-Match
+$k = 'x-uploads-test/meanwhile.zip';
+$id = $c->beginParts( $k, 'application/zip' );
+file_put_contents( $local, 'our part' );
+$c->putPart( $k, $id, 1, $local );
+$parts = $c->parts( $k, $id );
+foreach ( array( 'heads:0' => 503, 'headdenied' => 403 ) as $how => $status )
+{
+    $t->behave( $how );
+    $t->requests();
+    $t->fails( "the look before the end is answered with $status: an error, not a free name", function () use ( $c, $k, $id, $parts ) { $c->endParts( $k, $id, $parts, 8 ); }, "HTTP $status" );
+    $t->behave( '' );
+    $t->ok( '... nothing was put together, and the parts are still there', $t->writes() === 0 && $t->stored( $k ) === null && $c->parts( $k, $id ) === $parts );
+}
+$k = 'x-uploads-test/meanwhile2.zip';
+$id = $c->beginParts( $k, 'application/zip' );
+$c->putPart( $k, $id, 1, $local );
+$parts = $c->parts( $k, $id );
+$t->seed( $k, 'somebody was faster' );
+$t->behave( 'noconditions' );
+$t->requests();
+$t->fails( 'a file stored in the middle of an upload in parts survives, also when the service ignores the condition', function () use ( $c, $k, $id, $parts ) { $c->endParts( $k, $id, $parts, 8 ); }, 'exists already' );
+$t->behave( '' );
+$t->ok( '... it is as it was, and no end was sent', $t->writes() === 0 && $t->stored( $k ) === 'somebody was faster', (string)$t->stored( $k ) );
+$c->dropParts( $k, $id );
+
 exit( $t->finish() );

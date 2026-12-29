@@ -151,6 +151,27 @@ $ok( 'the name was taken meanwhile: refused, the other file is as it was, the pa
 $a = $call( $uploader, 'end', $ticket );
 $ok( '... and asked once more it does not take that file for its own', isset( $a['error'] ), json_encode( $a ) );
 
+// the same with a service that ignores If-None-Match: the look before the end is all there is
+$ticket = $all( 'late2.zip' );
+$seed( $ticket['key'], 'somebody was faster' );
+$behave( 'noconditions' );
+$a = $call( $uploader, 'end', $ticket );
+$behave( '' );
+$ok( 'the same where the service ignores the condition', !empty( $a['taken'] ) && $stored( $ticket['key'] ) === md5( 'somebody was faster' ) && $pending() === 0, json_encode( $a ) );
+$ticketA = $all( 'both2.zip' );
+$ticketB = $all( 'both2.zip' );
+$behave( 'noconditions' );
+$first = $call( $uploader, 'end', $ticketA );
+$a = $call( $uploader, 'end', $ticketB );
+$behave( '' );
+$ok( '... the same file twice: the second is told it is there', $first === array( 'key' => $ticketA['key'] ) && $a === $first && $stored( $ticketA['key'] ) === $sum && $pending() === 0, json_encode( $a ) );
+$ticket = $all( 'denied.zip' );
+$behave( 'headdenied' );
+$a = $call( $uploader, 'end', $ticket );
+$behave( '' );
+$ok( 'the look before the end is refused (403): an error, not a free name, and no file', isset( $a['error'] ) && empty( $a['taken'] ) && !$inBucket( $ticket['key'] ), json_encode( $a ) );
+$ok( '... the parts are still there, and the next try works', $call( $uploader, 'end', $ticket ) === array( 'key' => $ticket['key'] ) && $stored( $ticket['key'] ) === $sum );
+
 $ticket = $all( 'heldlater.zip' );
 $hold( $ticket['key'] );
 $a = $call( $uploader, 'end', $ticket );

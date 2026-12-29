@@ -33,6 +33,8 @@ if ( $method === 'HEAD' && strncmp( $behave, 'heads:', 6 ) === 0 )
         $fail( 503, 'SlowDown' );
     file_put_contents( "$dir/behave", 'heads:' . ( (int)substr( $behave, 6 ) - 1 ) );
 }
+if ( $method === 'HEAD' && $behave === 'headdenied' )
+    $fail( 403, 'AccessDenied' );
 // the second file of testConditions() is refused, and nothing can be deleted
 if ( $behave === 'stuck' && ( $method === 'DELETE' || ( $method === 'PUT' && substr( $key, -6 ) === '/b.txt' ) ) )
     $fail( 500, 'InternalError' );

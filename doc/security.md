@@ -23,8 +23,10 @@ Two gaps are not the extension's to close:
   published, or not given out. When the bucket does not answer, publishing stops with a message to try again. In what is left of the 5 minutes after publishing, the person who uploaded the file can still
   exchange it for one of the same type that is not larger.
 - "Do not overwrite" and "delete only the version I mean" are conditions the service must honour. Amazon S3 does. The extension
-  also looks before it writes, so only two writes at the same moment are at risk with a service that ignores them.
-  `./console exp:matrix:check` tells you which kind yours is.
+  also looks before it writes, so only two writes at the same moment are at risk with a service that ignores them. From 1.0.1 on that
+  holds for large files in parts too: it looks again right before the parts are put together. In 1.0.0 it looked only at the beginning, so
+  with such a service a file that came while a large upload was running could be overwritten.
+  `./console exp:matrix:check` tells you which kind yours is; [which services work](compatibility.md) lists those we know.
 
 ## Ways in
 

@@ -53,7 +53,9 @@ final class expMatrixClient
     private $lock;
 
     /** @param array $settings the names of expmatrix.ini [MatrixSettings] => values */
-    public function __construct( #[\SensitiveParameter] array $settings )
+    public function __construct(
+        #[\SensitiveParameter]        // a line of its own: PHP 7.4 takes it for a comment
+        array $settings )
     {
         $settings += self::defaults();
         $this->key = trim( (string)$settings['Key'] );
@@ -417,6 +419,10 @@ final class expMatrixClient
         ksort( $parts );
         if ( array_keys( $parts ) !== range( 1, count( $parts ) ) || array_sum( array_column( $parts, 'size' ) ) !== $size )
             throw new expMatrixException( 'the parts are not complete' );
+        // the upload may have taken days: a service that ignores the condition below would overwrite a file that came meanwhile
+        $this->lock->assertWritable( $key );
+        if ( $this->head( $key ) !== null )
+            throw new expMatrixException( 'a file of this name exists already; it is not overwritten' );
         $xml = '';
         foreach ( $parts as $number => $part )
             $xml .= '<Part><PartNumber>' . (int)$number . '</PartNumber><ETag>' . htmlspecialchars( $part['etag'], ENT_XML1 ) . '</ETag></Part>';

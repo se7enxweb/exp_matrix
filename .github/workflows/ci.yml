@@ -138,7 +138,7 @@ jobs:
                   EXPMATRIX_DB=matrix EXPMATRIX_DB_PORT=33992 bash extension/exp_matrix/tests/runall.sh postgresql
             - name: Logs of a failed run
               if: failure()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: logs-php${{ matrix.php }}
                   path: |

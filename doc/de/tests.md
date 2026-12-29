@@ -11,7 +11,7 @@ einen echten Bucket.
 | `php extension/exp_matrix/tests/pathtest.php` | eine Installation, keine Änderung der Datenbank | Datentyp, Ereignis, Befehle und Cronjob halten sich an die Sperre |
 | `php extension/exp_matrix/tests/accesstest.php` | eine **Wegwerf-Installation** mit Webserver | wer was darf, über HTTP; legt Benutzer, Rollen und Inhalte an. Der Dateikopf erklärt den Aufruf |
 | `php extension/exp_matrix/tests/paneltest.php` | dieselbe Installation | die Serverfunktionen hinter der Hochladeliste: Richtlinien, Formular-Token, Pfade, vergebene Namen, neuer Versuch |
-| `php extension/exp_matrix/tests/partstest.php` | dieselbe Installation, PHP nimmt Formulare von 9 MB | große Dateien in Teilen: Rechte, der Nachweis, falsche Größen, vergebener Name, verlorene Antworten, Aufräumen |
+| `php extension/exp_matrix/tests/partstest.php` | dieselbe Installation; das PHP des Webservers mit `upload_max_filesize` und `post_max_size` über 9 MB, etwa 64M | große Dateien in Teilen: Rechte, der Nachweis, falsche Größen, vergebener Name, verlorene Antworten, Aufräumen |
 | `php extension/exp_matrix/tests/filetest.php` | dieselbe Installation, ein zweiter Siteaccess mit öffentlichen Links | welche Datei ein Pfad ausgeben darf; Umbenennen, Löschen, Import, Uploads, `exp:matrix:check` |
 | `php extension/exp_matrix/tests/migratetest.php` | eine **Wegwerf-Installation** | Umstieg von ezs3upload, Abbruch mittendrin und der Weg zurück |
 | `php extension/exp_matrix/tests/sqltest.php` | eine Installation, keine Datenbank | die Anweisungen versteht jede Datenbank |
@@ -41,6 +41,6 @@ GitHub führt dies bei jedem Pull Request und jeder Änderung von `main` aus, mi
 | 8.0 | SQLite | alle |
 | 8.5 und 8.6 | SQLite, MySQL 8.4, MariaDB 11.4, PostgreSQL 16 | alle |
 
-Von Hand für 1.0.0: pathtest, accesstest, paneltest, filetest und partstest mit Exponential Velocity als Webserver, unter PHP 8.5. MongoDB:
-nur die Bedingungen der Anweisungen, durch die Übersetzung ihres Treibers. Oracle: nur der Text der Anweisungen. Beide liefen nicht mit
-einem Server.
+Von Hand für 1.0.0: pathtest, accesstest, paneltest, filetest und partstest mit Exponential Velocity als Webserver, unter PHP 8.5
+und 8.6. MongoDB: nur die Bedingungen der Anweisungen, durch die Übersetzung ihres Treibers. Oracle: nur der Text der Anweisungen.
+Beide liefen nicht mit einem Server.

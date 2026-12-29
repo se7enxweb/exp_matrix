@@ -2,7 +2,8 @@
 /**
  * Uploads in parts (expmatrix/panel begin, part, parts, end, drop), asked over HTTP with real users.
  *
- * ONLY for a throwaway installation; options and settings as for accesstest.php, and PHP must take forms of more than 9 MB.
+ * ONLY for a throwaway installation; options and settings as for accesstest.php, and the PHP of the web server
+ * must take forms of more than 9 MB: upload_max_filesize and post_max_size, for example 64M. The test says so when they are smaller.
  */
 require_once dirname( __DIR__ ) . '/classes/expmatrixcommandline.php';
 if ( !expMatrixCommandLine::is() )
@@ -37,6 +38,16 @@ $slice = function ( $number, $part = 8388608 ) use ( $options, $whole ) {
 };
 $begin = function ( $name, $browser = null ) use ( $call, $uploader, $mine, $size ) { return $call( $browser ?: $uploader, 'begin', array( 'folder' => $mine, 'name' => $name, 'size' => $size ) ); };
 $send = function ( $ticket, $number ) use ( $call, $uploader, $slice ) { return $call( $uploader, 'part', $ticket + array( 'number' => $number, 'PartFile' => $slice( $number ) ) ); };
+
+// ---- without room for a part of 8 MB nothing below can pass
+$ticket = $begin( 'Room.zip' );
+if ( ( $ticket['part'] ?? 0 ) !== 8388608 )
+{
+    $ok( 'the web server takes parts of 8 MB', false, 'set upload_max_filesize and post_max_size of its PHP to 64M, and OnePieceLimit in expmatrix.ini not below 9216. The other tests of this file did not run. The answer was ' . json_encode( $ticket ) );
+    $finish();
+    exit( 1 );
+}
+$call( $uploader, 'drop', $ticket );
 
 // ---- who may begin
 foreach ( array( 'visitor', 'member', 'editor' ) as $name )

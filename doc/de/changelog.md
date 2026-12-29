@@ -7,6 +7,7 @@
 - Behoben: Umbenennen, Verschieben oder Kopieren einer sehr großen Datei darf beim Speicherdienst 5 Minuten dauern. Nach einer Minute
   wurde es als gescheitert gemeldet, obwohl der Dienst es zu Ende brachte.
 - Behoben: `exp:matrix:check` wartet ohne Terminal nie auf eine Antwort. Es sagt das und nennt `--yes`.
+- Neu: `exp:matrix:check` fragt auch, ob das Ende eines Uploads in Teilen eine vorhandene Datei in Ruhe lässt.
 
 ## 1.0.0 (2026-12-29)
 

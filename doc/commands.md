@@ -19,7 +19,8 @@ Run them as `./console <command>` in the root of the installation; `--help` expl
 Cron part: `php runcronjobs.php expmatrix`. It looks at content of the last `MinsAgo` minutes. The old name `rename_aws_s3_files` works
 too.
 
-`exp:matrix:check` makes two empty files in a new folder below `WritePrefix` and deletes them again; it asks before. Without a
+`exp:matrix:check` tries four things the service must refuse: an upload, a copy, and the end of an upload in parts onto a file that
+exists, and a delete that names another version. It makes two empty files in a new folder below `WritePrefix` and deletes them again; it asks before. Without a
 terminal, such as in `ssh host './console exp:matrix:check'`, in cron or behind a pipe, it cannot ask: it says so, does nothing and ends with
 an error. `--yes` goes on without the question. In a bucket with versioning the old versions of the two files stay. It ends with an error when a condition is ignored, and names every file it could not delete.
 

@@ -2,7 +2,7 @@
 
 [English](../tests.md)
 
-Alle Tests verwenden `tests/fakes3.php`, einen kleinen Ersatz für S3 auf demselben Rechner, und erfundene Schlüssel. Keiner erreicht
+Alle Tests außer `services.sh` verwenden `tests/fakes3.php`, einen kleinen Ersatz für S3 auf demselben Rechner, und alle erfundene Schlüssel. Keiner erreicht
 einen echten Bucket.
 
 | Test | Braucht | Zeigt |
@@ -13,6 +13,7 @@ einen echten Bucket.
 | `php extension/exp_matrix/tests/paneltest.php` | dieselbe Installation | die Serverfunktionen hinter der Hochladeliste: Richtlinien, Formular-Token, Pfade, vergebene Namen, neuer Versuch |
 | `php extension/exp_matrix/tests/partstest.php` | dieselbe Installation; das PHP des Webservers mit `upload_max_filesize` und `post_max_size` über 9 MB, etwa 64M | große Dateien in Teilen: Rechte, der Nachweis, falsche Größen, vergebener Name, verlorene Antworten, Aufräumen |
 | `php extension/exp_matrix/tests/filetest.php` | dieselbe Installation, ein zweiter Siteaccess mit öffentlichen Links | welche Datei ein Pfad ausgeben darf; Umbenennen, Löschen, Import, Uploads, `exp:matrix:check` |
+| `bash extension/exp_matrix/tests/services.sh seaweedfs minio` | PHP; ein Programm für Container für SeaweedFS, das Programm von MinIO | der Client gegen echte Dienste auf diesem Rechner, mit leerem Bucket und erfundenen Schlüsseln: Listen, Namen, Teile, Kopien, Links, Formulare, gleichzeitiges Schreiben, die Bedingungen. GitHub führt es aus, wenn es von Hand gestartet wird |
 | `php extension/exp_matrix/tests/migratetest.php` | eine **Wegwerf-Installation** | Umstieg von ezs3upload, Abbruch mittendrin und der Weg zurück |
 | `php extension/exp_matrix/tests/sqltest.php` | eine Installation, keine Datenbank | die Anweisungen versteht jede Datenbank |
 

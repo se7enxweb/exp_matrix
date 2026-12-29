@@ -2,7 +2,7 @@
 
 [Deutsch](de/tests.md)
 
-All tests use `tests/fakes3.php`, a small stand-in for S3 on the same machine, and invented keys. None of them reaches a real bucket.
+All tests but `services.sh` use `tests/fakes3.php`, a small stand-in for S3 on the same machine, and all use invented keys. None of them reaches a real bucket.
 
 | Test | Needs | Shows |
 |---|---|---|
@@ -12,6 +12,7 @@ All tests use `tests/fakes3.php`, a small stand-in for S3 on the same machine, a
 | `php extension/exp_matrix/tests/paneltest.php` | the same installation | the server functions behind the upload queue: policies, form token, paths, taken names, trying again |
 | `php extension/exp_matrix/tests/partstest.php` | the same installation; the web server's PHP with `upload_max_filesize` and `post_max_size` above 9 MB, such as 64M | large files in parts: rights, the ticket, wrong sizes, a taken name, lost answers, cleaning up |
 | `php extension/exp_matrix/tests/filetest.php` | the same installation, a second siteaccess with public links | which file a path may give out; rename, delete, import, uploads, `exp:matrix:check` |
+| `bash extension/exp_matrix/tests/services.sh seaweedfs minio` | PHP; a container program for SeaweedFS, the program of MinIO | the client against real services on this machine, with an empty bucket and invented keys: lists, names, parts, copies, links, forms, writes at the same moment, the conditions. GitHub runs it when it is started by hand |
 | `php extension/exp_matrix/tests/migratetest.php` | a **throwaway** installation | moving over from ezs3upload, failing half way, and back |
 | `php extension/exp_matrix/tests/sqltest.php` | an installation, no database | the statements are ones every engine understands |
 

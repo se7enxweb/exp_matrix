@@ -7,6 +7,7 @@
 - Fixed: renaming, moving or copying a very large file may take the storage service 5 minutes. After one minute it was reported as failed,
   although the service finished it.
 - Fixed: `exp:matrix:check` never waits for an answer when there is no terminal. It says so and names `--yes`.
+- Added: `exp:matrix:check` also asks whether the end of an upload in parts leaves an existing file alone.
 
 ## 1.0.0 (2026-12-29)
 

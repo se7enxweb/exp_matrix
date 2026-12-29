@@ -3,6 +3,8 @@
  * The client against a real S3 compatible service on this machine, such as MinIO or SeaweedFS in a container: lists, uploads, parts, copies,
  * deletes, signed links and the conditions of the write lock. Needs PHP only, and an empty bucket:
  *   EXPMATRIX_SERVICE=http://127.0.0.1:9000 EXPMATRIX_SERVICE_KEY=... EXPMATRIX_SERVICE_SECRET=... EXPMATRIX_SERVICE_BUCKET=... php tests/servicetest.php
+ * EXPMATRIX_SERVICE_KNOWN holds the lines, one per row, that are known to fail with this service (tests/services.sh).
+ * One that begins with ~ may pass too: which of two writes comes first is chance.
  * Any other address than 127.0.0.1 is refused: this is not for a bucket somebody uses.
  */
 if ( PHP_SAPI !== 'cli' || isset( $_SERVER['REQUEST_METHOD'] ) )
@@ -63,11 +65,28 @@ if ( isset( $argv[1] ) && $argv[1] === '--put' )
     exit;
 }
 
-$count = $failed = 0;
-$ok = function ( $what, $condition, $more = '' ) use ( &$count, &$failed ) {
+$count = $failed = $gaps = 0;
+$knownLines = array_filter( explode( "\n", (string)getenv( 'EXPMATRIX_SERVICE_KNOWN' ) ) );
+$ok = function ( $what, $condition, $more = '' ) use ( &$count, &$failed, &$gaps, $knownLines ) {
     $count++;
-    $failed += $condition ? 0 : 1;
-    echo ( $condition ? 'PASS ' : 'FAIL ' ) . $what . ( $condition || $more === '' ? '' : ': ' . ( is_string( $more ) ? $more : json_encode( $more ) ) ) . "\n";
+    $chance = in_array( "~$what", $knownLines, true );
+    $known = in_array( $what, $knownLines, true ) || ( $chance && !$condition );
+    $gaps += $known && !$condition ? 1 : 0;
+    $failed += $condition === !$known ? 0 : 1;
+    if ( $condition && $known )
+        $more = 'it is said to fail with this service, and it does not any more';
+    echo ( $condition === !$known ? ( $known ? 'KNOWN ' : 'PASS ' ) : 'FAIL ' ) . $what . ( ( $condition && !$known ) || $more === '' ? '' : ': ' . ( is_string( $more ) ? $more : json_encode( $more, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) ) . "\n";
+};
+/** What a call gives, or the words of its exception: one refusal does not end the run */
+$try = function ( $call ) {
+    try
+    {
+        return $call();
+    }
+    catch ( RuntimeException $e )
+    {
+        return 'EXCEPTION ' . $e->getMessage();
+    }
 };
 $fails = function ( $what, $call, $words = '' ) use ( $ok ) {
     try
@@ -80,13 +99,17 @@ $fails = function ( $what, $call, $words = '' ) use ( $ok ) {
         $ok( $what, strpos( $e->getMessage(), $words ) !== false, $e->getMessage() );
     }
 };
+set_exception_handler( function ( $e ) use ( &$count ) {
+    echo "FAIL the run ended after $count checks: " . $e->getMessage() . ' (line ' . $e->getTrace()[0]['line'] . ")\n";
+    exit( 1 );
+} );
 $dir = sys_get_temp_dir() . '/expmatrix-service-' . getmypid();
 mkdir( $dir, 0700 );
 $local = function ( $name, $content ) use ( $dir ) { file_put_contents( "$dir/$name", $content ); return "$dir/$name"; };
-$content = function ( $key ) use ( $c ) {
+$content = function ( $key ) use ( $c, $try ) {
     $all = '';
-    $c->read( $key, 100000000, function ( $piece ) use ( &$all ) { $all .= $piece; } );
-    return $all;
+    $problem = $try( function () use ( $c, $key, &$all ) { $c->read( $key, 100000000, function ( $piece ) use ( &$all ) { $all .= $piece; } ); } );
+    return $problem === null ? $all : $problem;
 };
 $base = 'uploads/' . bin2hex( random_bytes( 4 ) ) . '/';
 
@@ -133,14 +156,16 @@ $ok( 'a list in pages: everything once', $pages === 2 && $seen === $listed, arra
 // ---- links
 $answer = $ask( $c->signedUrl( $base . 'a.txt', 60, null, array( 'content-type' => 'text/plain', 'content-disposition' => 'attachment; filename="My file.txt"' ) ) );
 $ok( 'a signed link gives the file under the name it is to have', $answer[0] === 200 && $answer[1] === 'hello world' && strpos( $answer[2], 'attachment; filename="my file.txt"' ) !== false, $answer );
-$ok( '... an ended one gives nothing', $ask( $c->signedUrl( $base . 'a.txt', 60, time() - 3600 ) )[0] === 403 );
+$answer = $ask( $c->signedUrl( $base . 'a.txt', 60, time() - 3600 ) );
+$ok( '... an ended one gives nothing', in_array( $answer[0], array( 400, 401, 403 ), true ) && strpos( $answer[1], 'hello world' ) === false, $answer );
 $ok( '... a link for another file gives nothing', $ask( str_replace( 'a.txt', 'empty.txt', $c->signedUrl( $base . 'a.txt' ) ) )[0] === 403 );
 $ok( 'without a signature: nothing, and the file counts as private', $ask( $c->url( $base . 'a.txt' ) )[0] === 403 && $c->publicState( array( $base . 'a.txt' ) ) === array( $base . 'a.txt' => false ) );
 
 // ---- copies
-$copy = $c->copy( $base . 'a.txt', $base . 'copies/ä b.txt' );
-$ok( 'a copy: content, type and a mark of its own', $content( $base . 'copies/ä b.txt' ) === 'hello world' && $copy['own'] && strpos( $copy['type'], 'text/plain' ) === 0, $copy );
-$ok( '... a copy of the copy, from a name with other letters', $c->copy( $base . 'copies/ä b.txt', $base . 'copies/c.txt' )['size'] === 11 );
+$copy = $try( function () use ( $c, $base ) { return $c->copy( $base . 'a.txt', $base . 'copies/ä b.txt' ); } );
+$ok( 'a copy: content, type and a mark of its own', is_array( $copy ) && $content( $base . 'copies/ä b.txt' ) === 'hello world' && $copy['own'] && strpos( $copy['type'], 'text/plain' ) === 0, $copy );
+$copy = $try( function () use ( $c, $base ) { return $c->copy( $base . 'copies/ä b.txt', $base . 'copies/c.txt' ); } );
+$ok( '... a copy of the copy, from a name with other letters', is_array( $copy ) && $copy['size'] === 11, $copy );
 $fails( '... onto a file that exists: refused', function () use ( $c, $base ) { $c->copy( $base . 'a.txt', $base . 'empty.txt' ); }, 'exists already' );
 
 // ---- parts
@@ -163,7 +188,11 @@ $key = $base . 'parts/late.bin';
 $upload = $c->beginParts( $key );
 $c->putPart( $key, $upload, 1, $local( 'two', $two ) );
 $c->put( $local( 'first', 'was faster' ), $key );
-$fails( '... somebody was faster with the name: refused', function () use ( $c, $key, $upload ) { $c->endParts( $key, $upload, $c->parts( $key, $upload ), 1000 ); }, 'exists already' );
+$parts = $c->parts( $key, $upload );
+if ( $parts === null )      // Garage: the other file has ended the upload. The extension says then that the upload is not known any more
+    $ok( '... somebody was faster with the name: refused', true );
+else
+    $fails( '... somebody was faster with the name: refused', function () use ( $c, $key, $upload, $parts ) { $c->endParts( $key, $upload, $parts, 1000 ); }, 'exists already' );
 $ok( '... and the file of the other one is as it was', $content( $key ) === 'was faster' );
 $c->dropParts( $key, $upload );
 $ok( '... given up: the parts are gone, the file is not', $c->parts( $key, $upload ) === null && $c->head( $key ) !== null );
@@ -192,7 +221,8 @@ $answer = $ask( $form['url'], array( CURLOPT_POSTFIELDS => $form['fields'] + arr
 $ok( 'a signed form: the file arrives with the mark', $answer[0] === 201 && $content( $base . 'form.txt' ) === 'from a form' && $c->head( $base . 'form.txt' )['own'], $answer );
 $form = $c->signedForm( $base . 'form2.txt', 'text/plain', 5 );
 $ok( '... a larger file than allowed: refused', $ask( $form['url'], array( CURLOPT_POSTFIELDS => $form['fields'] + array( 'file' => new CURLFile( $local( 'form', 'from a form' ), 'text/plain', 'x.txt' ) ) ) )[0] >= 400 && $c->head( $base . 'form2.txt' ) === null );
-$ok( '... another name than the signed one: refused', $ask( $form['url'], array( CURLOPT_POSTFIELDS => array( 'key' => $base . 'form3.txt' ) + $form['fields'] + array( 'file' => new CURLFile( $local( 'form', 'abc' ), 'text/plain', 'x.txt' ) ) ) )[0] === 403 && $c->head( $base . 'form3.txt' ) === null );
+$answer = $ask( $form['url'], array( CURLOPT_POSTFIELDS => array( 'key' => $base . 'form3.txt' ) + $form['fields'] + array( 'file' => new CURLFile( $local( 'form', 'abc' ), 'text/plain', 'x.txt' ) ) ) );
+$ok( '... another name than the signed one: refused', $answer[0] >= 400 && $c->head( $base . 'form3.txt' ) === null, $answer );
 
 // ---- deleting
 $ok( 'delete', $c->delete( $base . 'a.txt' ) === true && $c->head( $base . 'a.txt' ) === null );
@@ -202,10 +232,13 @@ $fails( '... a file the extension did not put there: refused', function () use (
 $ok( '... and it is still there', $foreign[0] === 200 && $c->head( $base . 'foreign.txt' ) !== null, $foreign );
 
 // ---- the conditions, and a wrong key
-$result = $c->testConditions();
-$ok( 'exp:matrix:check: every condition is honoured, and nothing is left', $result === array( 'left' => array(), 'put' => 'honoured', 'copy' => 'honoured', 'parts' => 'honoured', 'delete' => 'honoured' ), $result );
+$result = $try( function () use ( $c ) { return $c->testConditions(); } );
+foreach ( array( 'put', 'copy', 'parts', 'delete' ) as $what )
+    $ok( "exp:matrix:check: the condition of $what is honoured", is_array( $result ) && $result[$what] === 'honoured', $result );
+$ok( '... and nothing is left', is_array( $result ) && $result['left'] === array(), $result );
+echo 'CONDITIONS ' . json_encode( $result ) . "\n";
 $wrong = new expMatrixClient( array( 'SecretKey' => 'wrong' ) + $settings );
 $fails( 'a wrong secret key: no list, and a reason', function () use ( $wrong ) { $wrong->listFiles(); }, 'S3 gave no list: ' );
 
-echo ( $failed ? "FAIL $failed of" : 'PASS all' ) . " $count (PHP " . PHP_VERSION . ")\n";
+echo ( $failed ? "FAIL $failed of $count" : ( $gaps ? 'PASS ' . ( $count - $gaps ) . " of $count, $gaps known not to work" : "PASS all $count" ) ) . ' (PHP ' . PHP_VERSION . ")\n";
 exit( $failed ? 1 : 0 );

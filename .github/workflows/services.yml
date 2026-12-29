@@ -1,15 +1,22 @@
 name: S3 compatible services
 
-# Started by hand. The client of the extension against real services on the machine of the job, with an empty bucket and keys made for the run.
+# Started by hand, or when the client or this test changes. The client of the extension against real services on the machine of the job, one
+# after the other, with an empty bucket and keys made for the run. The results are the rows "Tested" of doc/compatibility.md.
 on:
+    pull_request:
+        paths: ['classes/expmatrixclient.php', 'classes/expmatrixlock.php', 'tests/services.sh', 'tests/servicetest.php', '.github/workflows/services.yml']
     workflow_dispatch:
 
 permissions:
     contents: read
 
+concurrency:
+    group: services-${{ github.ref }}
+    cancel-in-progress: true
+
 jobs:
     services:
-        name: SeaweedFS and MinIO (PHP 8.6)
+        name: SeaweedFS, Garage, RustFS, Versity, CloudServer, MinIO (PHP 8.6)
         runs-on: ubuntu-latest
         timeout-minutes: 45
         steps:
@@ -17,8 +24,8 @@ jobs:
             - uses: shivammathur/setup-php@v2
               with: { php-version: '8.6', extensions: 'curl, json, mbstring, simplexml', coverage: none }
               env: { fail-fast: true }
-            - name: SeaweedFS
-              run: bash tests/services.sh seaweedfs
+            - name: Servers in containers
+              run: bash tests/services.sh seaweedfs garage rustfs versitygw cloudserver
             - uses: actions/setup-go@v7
               if: ${{ !cancelled() }}
               with: { go-version: '1.24', cache: false }

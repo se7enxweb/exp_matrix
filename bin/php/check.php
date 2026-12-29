@@ -20,7 +20,7 @@ $cli = eZCLI::instance();
 $script = eZScript::instance( array( 'description' => "Asks the S3 service whether it honours the conditions that keep existing files from being overwritten.\n"
                                      . "It makes two empty files in a new folder below WritePrefix, tries to overwrite one, to copy onto the other and to delete one\n"
                                      . "with a wrong condition, and deletes both. No other file is touched. In a bucket with versioning the two deleted files leave\n"
-                                     . "old versions and delete markers behind.\n\ncheck.php --yes",
+                                     . "old versions and delete markers behind.\n\nIt asks before. Without a terminal (ssh with a command, cron, a pipe) it cannot ask: give --yes there.\n\ncheck.php --yes",
                                      'use-session' => false, 'use-modules' => true, 'use-extensions' => true, 'user' => true ) );
 $script->startup();
 $options = $script->getOptions( '[yes]', '', array( 'yes' => 'Do not ask before the two files are made' ), false, array( 'user' => true ) );
@@ -41,13 +41,10 @@ try
     $client = expMatrixClient::instance();
     $folder = $client->lock()->prefix();
     $cli->output( 'This makes two empty files in a new folder below "' . $folder . '" of the bucket ' . expMatrixClient::setting( 'Bucket' ) . ' and deletes them again. In a bucket with versioning their old versions stay.' );
-    $go = (bool)$options['yes'];
-    if ( !$go )
-    {
-        $cli->output( 'Go on? (yes/no) ', false );
-        $go = strtolower( trim( (string)fgets( STDIN ) ) ) === 'yes';
-    }
-    if ( !$go )
+    $go = $options['yes'] ? true : expMatrixCommandLine::confirm( 'Go on? (yes/no) ' );
+    if ( $go === null )
+        $cli->error( 'Nothing was done: there is no terminal to ask at. Run the command again with --yes to go on without the question.' );
+    elseif ( !$go )
         $cli->warning( 'Nothing was done' );
     else
     {

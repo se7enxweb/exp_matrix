@@ -48,10 +48,13 @@ $file = $options['fake'] . '/own.txt';
 file_put_contents( $file, 'hello' );
 /** A file with the mark of this extension */
 $own = function ( $name ) use ( $run, $file ) { $key = "uploads/$run/$name"; expMatrixClient::instance()->put( $file, $key, 'text/plain' ); return $key; };
-$command = function ( $name, array $arguments = array(), $input = '' ) {
-    $process = proc_open( array_merge( array( PHP_BINARY, dirname( __DIR__ ) . "/bin/php/$name.php", '--allow-root-user' ), $arguments ), array( array( 'pipe', 'r' ), array( 'pipe', 'w' ), array( 'redirect', 1 ) ), $pipes );
+// With $terminal the command runs at one (script of util-linux); the pipe stays open until the command has ended
+$command = function ( $name, array $arguments = array(), $input = '', $terminal = false ) {
+    $line = array_merge( array( PHP_BINARY, dirname( __DIR__ ) . "/bin/php/$name.php", '--allow-root-user' ), $arguments );
+    if ( $terminal )
+        $line = array( 'script', '-qec', implode( ' ', array_map( 'escapeshellarg', $line ) ), '/dev/null' );
+    $process = proc_open( array_merge( array( 'timeout', '60' ), $line ), array( array( 'pipe', 'r' ), array( 'pipe', 'w' ), array( 'redirect', 1 ) ), $pipes );
     fwrite( $pipes[0], $input );
-    fclose( $pipes[0] );
     $output = stream_get_contents( $pipes[1] );
     return array( proc_close( $process ), $output );
 };
@@ -590,10 +593,13 @@ $part( 'a new version with a file of the same name', function () use ( $options,
 
 $part( 'exp:matrix:check', function () use ( $options, $ok, $command, $writes ) {
     $before = $writes();
-    list( $code, $output ) = $command( 'check', array(), "no\n" );
-    $ok( 'exp:matrix:check: says what it does and asks; "no" sends nothing', $code !== 0 && $writes() === $before && strpos( $output, 'two empty files' ) !== false && strpos( $output, 'Nothing was done' ) !== false, $output );
-    list( $code, $output ) = $command( 'check' );
-    $ok( '... no answer sends nothing', $code !== 0 && $writes() === $before );
+    list( $code, $output ) = $command( 'check', array(), "no\n", true );
+    $ok( 'exp:matrix:check: says what it does and asks; "no" sends nothing', $code === 1 && $writes() === $before && strpos( $output, 'two empty files' ) !== false && strpos( $output, 'Go on?' ) !== false && strpos( $output, 'Nothing was done' ) !== false, $output );
+    foreach ( array( 'nothing' => '', '"yes"' => "yes\n" ) as $what => $input )
+    {
+        list( $code, $output ) = $command( 'check', array(), $input );
+        $ok( "... without a terminal, $what in the pipe: it does not wait, names --yes and sends nothing", $code === 1 && $writes() === $before && strpos( $output, 'Go on?' ) === false && strpos( $output, '--yes' ) !== false, "$code $output" );
+    }
     list( $code, $output ) = $command( 'check', array( '--yes' ) );
     $ok( '... a service that honours the conditions', $code === 0 && substr_count( $output, 'refused by the service' ) === 3, $output );
     $list = eZSys::cacheDirectory() . '/override/override_' . md5( 'old' ) . '.php';
@@ -605,7 +611,7 @@ $part( 'exp:matrix:check', function () use ( $options, $ok, $command, $writes ) 
     list( $code, $output ) = $command( 'check', array(), "no\n" );
     $ok( '... and only then', strpos( $output, 'know the extension' ) !== false && strpos( $output, 'list(s)' ) === false, $output );
     file_put_contents( $options['fake'] . '/behave', 'noconditions' );
-    list( $code, $output ) = $command( 'check', array(), "yes\n" );
+    list( $code, $output ) = $command( 'check', array(), "yes\n", true );
     file_put_contents( $options['fake'] . '/behave', '' );
     $ok( '... a service that ignores them: said, and the command fails', $code === 1 && substr_count( $output, 'NOT refused' ) === 3, $output );
     file_put_contents( $options['fake'] . '/behave', 'stuck' );

@@ -23,6 +23,20 @@ final class expMatrixCommandLine
     }
 
     /**
+     * Asks a yes or no question at the terminal. Without one (ssh with a command, cron, a pipe) nobody can answer, and reading would wait
+     * for ever: then nothing is asked.
+     *
+     * @return bool|null null when nobody can be asked
+     */
+    public static function confirm( $question )
+    {
+        if ( !defined( 'STDIN' ) || !stream_isatty( STDIN ) )
+            return null;
+        fwrite( STDOUT, $question );
+        return strtolower( trim( (string)fgets( STDIN ) ) ) === 'yes';
+    }
+
+    /**
      * Whether what a command stores is taken without a question: nobody is signed in, or an administrator (full access).
      * A program that runs for a limited user, such as an MCP server on stdin and stdout, is asked like the web.
      *

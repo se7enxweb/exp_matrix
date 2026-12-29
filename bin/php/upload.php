@@ -42,7 +42,7 @@ if ( !$options['file'] )
 elseif ( $options['nodeid'] && !is_numeric( $options['nodeid'] ) )
     $cli->error( '--nodeid is a number' );
 else
-    $error = expMatrixUpload::upload( $options['file'], $options['subdirectory'] . basename( $options['file'] ), $options['nodeid'] ? $options['nodeid'] : false, (bool)$options['removetempfile'] );
+    $error = expMatrixUpload::upload( $options['file'], $options['subdirectory'] . expMatrixFiles::baseName( $options['file'] ), $options['nodeid'] ? $options['nodeid'] : false, (bool)$options['removetempfile'] );
 if ( isset( $error ) )
 {
     $failed = $error !== '';

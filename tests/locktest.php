@@ -391,4 +391,16 @@ $t->behave( '' );
 $t->ok( '... it is as it was, and no end was sent', $t->writes() === 0 && $t->stored( $k ) === 'somebody was faster', (string)$t->stored( $k ) );
 $c->dropParts( $k, $id );
 
+// ---- the last part of a path: basename() of PHP 7.4 loses letters at the beginning when the server has no UTF-8 locale
+require_once __DIR__ . '/../classes/expmatrixfiles.php';
+foreach ( array( '日本.pdf' => '日本.pdf', 'a/Änderung.pdf' => 'Änderung.pdf', 'a/Größe/' => 'Größe', 'a/b.txt' => 'b.txt', '' => '', '/' => '' ) as $path => $name )
+    $t->ok( "the name in \"$path\"", expMatrixFiles::baseName( $path ) === $name, expMatrixFiles::baseName( $path ) );
+$uses = array();
+foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( dirname( __DIR__ ), FilesystemIterator::SKIP_DOTS ) ) as $one )
+    if ( substr( $one, -4 ) === '.php' && strpos( $one, dirname( __DIR__ ) . '/tests/' ) !== 0 && strpos( $one, '/vendor/' ) === false )
+        foreach ( token_get_all( file_get_contents( $one ) ) as $token )
+            if ( is_array( $token ) && $token[0] === T_STRING && in_array( $token[1], array( 'basename', 'pathinfo' ), true ) )
+                $uses[] = "$one:$token[2]";
+$t->ok( 'no file of the extension uses basename() or pathinfo()', !$uses, implode( ' ', $uses ) );
+
 exit( $t->finish() );

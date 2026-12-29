@@ -152,7 +152,7 @@ class expMatrixManager
         $public = $this->client->publicState( array( $key ) );
         $usage = self::usage( $key );
         $reason = $this->writeReason( $key );
-        return array( 'key' => $key, 'name' => basename( $key ), 'id' => self::encode( $key ), 'size' => $file['size'], 'type' => $file['type'], 'modified' => $file['modified'],
+        return array( 'key' => $key, 'name' => expMatrixFiles::baseName( $key ), 'id' => self::encode( $key ), 'size' => $file['size'], 'type' => $file['type'], 'modified' => $file['modified'],
                       'public' => self::publicWord( $public[$key] ), 'own' => $file['own'], 'usage' => $usage, 'preview' => $this->preview( $key, $file['size'] ),
                       'write_reason' => $reason,
                       'delete_reason' => $reason !== '' ? $reason : ( $file['own'] ? '' : ezpI18n::tr( 'extension/exp_matrix', 'This file was not put there by this extension, so it is not deleted here.' ) ) );
@@ -405,7 +405,7 @@ class expMatrixManager
 
     private static function assertName( $key )
     {
-        if ( !expMatrixFiles::nameAllowed( basename( $key ) ) )
+        if ( !expMatrixFiles::nameAllowed( expMatrixFiles::baseName( $key ) ) )
             throw new RuntimeException( ezpI18n::tr( 'extension/exp_matrix', 'Files of this type are not accepted.' ) );
     }
 

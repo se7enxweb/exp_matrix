@@ -30,13 +30,13 @@ try
     {
         $newName = (string)$http->postVariable( 'NewName', '' );
         $done = $manager->rename( $key, $newName, $http->hasPostVariable( 'Repoint' ) );
-        expMatrixManager::remember( $done['deleted'] ? 'renamed' : 'copied', basename( $done['key'] ) );
+        expMatrixManager::remember( $done['deleted'] ? 'renamed' : 'copied', expMatrixFiles::baseName( $done['key'] ) );
         return $Module->redirectTo( '/expmatrix/file/' . expMatrixManager::encode( $done['key'] ) );
     }
     if ( $Module->isCurrentAction( 'Delete' ) )
     {
         $manager->delete( $key, $http->hasPostVariable( 'DeleteUsed' ) );
-        expMatrixManager::remember( 'deleted', basename( $key ) );
+        expMatrixManager::remember( 'deleted', expMatrixFiles::baseName( $key ) );
         return $Module->redirectTo( '/expmatrix/files' . ( $folder !== '' ? '/(folder)/' . expMatrixManager::encode( $folder ) : '' ) );
     }
 }
@@ -69,4 +69,4 @@ $tpl->setVariable( 'link_seconds', expMatrixFiles::linkSeconds() );
 $Result = array();
 $Result['content'] = $tpl->fetch( 'design:expmatrix/file.tpl' );
 $Result['path'] = array( array( 'url' => '/expmatrix/files', 'text' => ezpI18n::tr( 'extension/exp_matrix', 'Exponential Matrix File Manager' ) ),
-                         array( 'url' => false, 'text' => basename( $key ) ) );
+                         array( 'url' => false, 'text' => expMatrixFiles::baseName( $key ) ) );

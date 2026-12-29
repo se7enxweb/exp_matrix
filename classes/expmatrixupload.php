@@ -27,7 +27,7 @@ class expMatrixUpload
      */
     public static function upload( $file, $key, $nodeID = false, $remove = false, $create = false )
     {
-        if ( !expMatrixFiles::nameAllowed( basename( $key ) ) )
+        if ( !expMatrixFiles::nameAllowed( expMatrixFiles::baseName( $key ) ) )
             return 'files of this type are not accepted';
         try
         {
@@ -75,7 +75,7 @@ class expMatrixUpload
         }
         $object = eZContentFunctions::createAndPublishObject( array(
             'creator_id' => self::$creatorID, 'class_identifier' => $class->attribute( 'identifier' ), 'parent_node_id' => (int)expMatrixClient::setting( 'ParentNodeID', 2 ),
-            'attributes' => array( expMatrixClient::setting( 'TitleAttributeIdentifier', 'title' ) => basename( $key ), $identifier => $key ) ) );
+            'attributes' => array( expMatrixClient::setting( 'TitleAttributeIdentifier', 'title' ) => expMatrixFiles::baseName( $key ), $identifier => $key ) ) );
         return $object && self::storeSize( $object->attribute( 'id' ), $identifier, $key, $size );
     }
 

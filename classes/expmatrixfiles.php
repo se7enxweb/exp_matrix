@@ -101,7 +101,7 @@ class expMatrixFiles
         // the name as it was given, and the one it is stored under: evil.html_ becomes evil.html
         foreach ( array( $name, self::cleanName( $name ) ) as $given )
         {
-            $parts = explode( '.', strtolower( rtrim( basename( str_replace( '\\', '/', (string)$given ) ), '. ' ) ) );
+            $parts = explode( '.', strtolower( rtrim( self::baseName( str_replace( '\\', '/', (string)$given ) ), '. ' ) ) );
             array_shift( $parts );
             if ( array_intersect( $parts, $refused ) )          // every ending: evil.php.jpg too
                 return false;
@@ -114,7 +114,7 @@ class expMatrixFiles
     /** @return string the type a file is stored with: by its ending, never what a browser says, and never one a browser runs */
     public static function storedType( $key )
     {
-        $mime = eZMimeType::findByURL( basename( $key ) );
+        $mime = eZMimeType::findByURL( self::baseName( $key ) );
         return preg_match( '/html|xml|script|svg|flash/i', (string)$mime['name'] ) ? 'application/octet-stream' : (string)$mime['name'];
     }
 
@@ -128,7 +128,7 @@ class expMatrixFiles
      */
     public static function cleanName( $name )
     {
-        $name = basename( str_replace( '\\', '/', (string)$name ) );
+        $name = self::baseName( str_replace( '\\', '/', (string)$name ) );
         if ( !preg_match( '//u', $name ) )
             $name = preg_replace( '/[^A-Za-z0-9._-]+/', '_', $name );
         if ( class_exists( 'Normalizer' ) )
@@ -167,6 +167,14 @@ class expMatrixFiles
     public static function isTaken( Throwable $e )
     {
         return $e->getCode() === self::TAKEN || ( $e instanceof expMatrixException && strpos( $e->getMessage(), 'exists already' ) !== false );
+    }
+
+    /** @return string the last part of a path. Not basename(): before PHP 8 that goes by the locale of the server and drops letters such as Ä at the beginning */
+    public static function baseName( $path )
+    {
+        $path = rtrim( $path, '/' );
+        $slash = strrpos( $path, '/' );
+        return $slash === false ? $path : substr( $path, $slash + 1 );
     }
 
     /** @return string name.pdf, name-1.pdf, name-2.pdf ... */
@@ -279,7 +287,7 @@ class expMatrixFiles
     public static function answerHeaders( $key )
     {
         $mime = eZMimeType::findByURL( $key );
-        $name = basename( $key );
+        $name = self::baseName( $key );
         $plain = preg_replace( '/[^A-Za-z0-9._ -]+/', '_', $name );
         $shown = in_array( $mime['name'], self::SHOWN, true );
         return array( 'content-type' => $shown ? $mime['name'] : 'application/octet-stream',

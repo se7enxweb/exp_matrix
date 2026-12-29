@@ -27,7 +27,7 @@ Schreibsperre verlässt.
 ## Installation
 
 ```bash
-composer require se7enxweb/exp_matrix
+composer require se7enxweb/exp_matrix:dev-main
 ```
 
 Das Paket steht auf [Packagist](https://packagist.org/packages/se7enxweb/exp_matrix). Die weiteren Schritte stehen in [INSTALL.de.md](INSTALL.de.md).

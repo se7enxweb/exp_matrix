@@ -34,7 +34,7 @@ sie selbst an, die Erweiterung tut das nie.
 ## 2. Die Erweiterung
 
 ```bash
-composer require se7enxweb/exp_matrix
+composer require se7enxweb/exp_matrix:dev-main
 ```
 
 oder den Ordner nach `extension/exp_matrix` kopieren. Dann unter *Setup > Erweiterungen* aktivieren und ausführen:

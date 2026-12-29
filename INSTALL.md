@@ -30,7 +30,7 @@ lifecycle rule of the bucket as well (*Delete incomplete multipart uploads*); se
 ## 2. The extension
 
 ```bash
-composer require se7enxweb/exp_matrix
+composer require se7enxweb/exp_matrix:dev-main
 ```
 
 or copy the folder to `extension/exp_matrix`. Then activate it in *Setup > Extensions* and run

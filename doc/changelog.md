@@ -2,7 +2,7 @@
 
 [Deutsch](de/changelog.md)
 
-## 1.0.0
+## 1.0.0 (2026-12-29)
 
 First version under the name Exponential Matrix, made from ezs3upload 0.4.7.
 

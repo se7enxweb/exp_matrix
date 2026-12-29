@@ -25,7 +25,7 @@ have not been tested. `./console exp:matrix:check` tells you whether yours honou
 ## Install
 
 ```bash
-composer require se7enxweb/exp_matrix:dev-main
+composer require se7enxweb/exp_matrix
 ```
 
 The package is on [Packagist](https://packagist.org/packages/se7enxweb/exp_matrix). The next steps are in [INSTALL.md](INSTALL.md).

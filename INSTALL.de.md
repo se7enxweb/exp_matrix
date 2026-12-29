@@ -36,7 +36,7 @@ sie selbst an, die Erweiterung tut das nie.
 Sie braucht Exponential 6.0.15 und PHP 8.0 bis 8.6.
 
 ```bash
-composer require se7enxweb/exp_matrix:dev-main
+composer require se7enxweb/exp_matrix
 ```
 
 oder den Ordner nach `extension/exp_matrix` kopieren. Dann unter *Setup > Erweiterungen* aktivieren und ausführen:
